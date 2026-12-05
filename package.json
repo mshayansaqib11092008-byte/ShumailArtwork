@@ -1,0 +1,10 @@
+{
+  "name": "shizz-bliss-store",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Shumail's Shizz Bliss Studio — static storefront + Netlify Functions admin",
+  "type": "module",
+  "dependencies": {
+    "@netlify/blobs": "^8.1.0"
+  }
+}

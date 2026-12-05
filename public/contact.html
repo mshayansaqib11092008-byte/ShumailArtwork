@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact Us | Shumail's Shizz Bliss Studio - Luxury Artisan Store</title>
+    <meta name="description" content="Handcrafted resin art, sculptural scented candles, premium calligraphy vinyl stickers, and textured art from Karachi, Pakistan. Global shipping.">
+    <link rel="icon" href="/favicon.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/assets/css/shizz-bundle.css">
+    <link rel="stylesheet" href="/assets/css/style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+      (function(){try{if(!sessionStorage.getItem('studio_splash_shown')){document.documentElement.classList.add('app-loading');setTimeout(function(){document.documentElement.classList.remove('app-loading')},5000);}}catch(e){}})();
+    </script>
+</head>
+<body class="bg-background text-foreground min-h-screen flex flex-col font-sans antialiased selection:bg-primary/30 selection:text-foreground">
+<div id="site-header"></div>
+<main class="flex-grow">
+
+
+<div class="pt-32 pb-20 bg-secondary/30">
+    <div class="container mx-auto px-6 md:px-12 text-center max-w-3xl">
+        <p class="text-primary tracking-widest uppercase text-xs mb-4">Concierge</p>
+        <h1 class="text-4xl md:text-6xl font-serif text-foreground mb-6">Contact Us</h1>
+        <p class="text-muted-foreground font-light text-lg">
+            For general inquiries, press, or shipping questions, please reach out to our team.
+        </p>
+    </div>
+</div>
+
+<section class="py-20">
+    <div class="container mx-auto px-6 md:px-12">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-16">
+
+            <div class="lg:col-span-4 space-y-12">
+                <div>
+                    <h3 class="font-serif text-2xl mb-4 text-foreground">Studio Details</h3>
+                    <p class="text-muted-foreground font-light text-sm leading-relaxed">
+                        Based in Karachi, Pakistan. <br>
+                        Operating globally.
+                    </p>
+                </div>
+
+                <div>
+                    <h3 class="font-serif text-xl mb-4 text-primary">Global Shipping Guarantee</h3>
+                    <p class="text-muted-foreground font-light text-sm leading-relaxed mb-4">
+                        "Art without borders." We safely ship our delicate resin artworks and sculptures to discerning collectors worldwide using premium courier services with full insurance.
+                    </p>
+                </div>
+
+                <div>
+                    <h3 class="font-serif text-xl mb-4 text-foreground">Direct Contact</h3>
+                    <div class="space-y-2 text-sm text-muted-foreground font-light">
+                        <p>Email: <span class="text-primary">shumailartwork@gmail.com</span></p>
+                        <p>WhatsApp: <span class="text-primary">+92 323 8224001</span></p>
+                        <p>Hours: Mon - Sat, 10am - 8pm (PKT)</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-8 bg-card border border-border p-8 md:p-12 shadow-2xl shadow-black/50">
+                <p class="text-xs text-muted-foreground mb-8 leading-relaxed">
+                    Tell us <span class="text-primary">who you are</span>, <span class="text-primary">what</span> you're contacting about, and <span class="text-primary">why</span> — your message goes straight to our studio inbox.
+                </p>
+
+                <form id="contact-form" onsubmit="handleContactEmail(event)" class="space-y-8">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div class="space-y-3">
+                            <label for="contact-name" class="text-xs uppercase tracking-widest text-muted-foreground block">Your Name *</label>
+                            <input id="contact-name" name="name" required class="w-full bg-transparent border border-border rounded-none h-12 px-4 text-foreground focus:outline-none focus:border-primary text-sm" placeholder="Who is contacting us?">
+                        </div>
+                        <div class="space-y-3">
+                            <label for="contact-email" class="text-xs uppercase tracking-widest text-muted-foreground block">Email *</label>
+                            <input id="contact-email" name="email" type="email" required class="w-full bg-transparent border border-border rounded-none h-12 px-4 text-foreground focus:outline-none focus:border-primary text-sm" placeholder="Where should we reply?">
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <label for="contact-phone" class="text-xs uppercase tracking-widest text-muted-foreground block">Phone / WhatsApp (Optional)</label>
+                        <input id="contact-phone" name="phone" class="w-full bg-transparent border border-border rounded-none h-12 px-4 text-foreground focus:outline-none focus:border-primary text-sm" placeholder="e.g. 03001234567">
+                    </div>
+
+                    <div class="space-y-3">
+                        <label for="contact-subject" class="text-xs uppercase tracking-widest text-muted-foreground block">What is this about? *</label>
+                        <select id="contact-subject" name="subject" required class="w-full bg-transparent border border-border rounded-none h-12 px-3 text-foreground text-sm focus:outline-none focus:border-primary">
+                            <option value="" disabled selected class="bg-background text-foreground">Select a topic</option>
+                            <option value="shipping" class="bg-background text-foreground">Shipping Inquiry</option>
+                            <option value="product" class="bg-background text-foreground">Product Question</option>
+                            <option value="custom" class="bg-background text-foreground">Custom Order Inquiry</option>
+                            <option value="press" class="bg-background text-foreground">Press / Collaboration</option>
+                            <option value="other" class="bg-background text-foreground">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="space-y-3">
+                        <label for="contact-message" class="text-xs uppercase tracking-widest text-muted-foreground block">Your Message — tell us why you're reaching out *</label>
+                        <textarea id="contact-message" name="message" required minlength="10" 
+                                  placeholder="Share details: which product, your question, any specific requirements, deadlines, etc. The more you tell us, the better we can help."
+                                  class="w-full bg-transparent border border-border rounded-none min-h-[180px] p-4 text-foreground resize-none focus:outline-none focus:border-primary text-sm leading-relaxed"></textarea>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                        <button type="submit" 
+                                class="rounded-none h-16 text-sm tracking-widest uppercase text-black font-semibold flex items-center justify-center gap-2 transition-transform active:scale-[0.98]"
+                                style="background: linear-gradient(135deg,#d4af37,#e8729a,#a78bfa)">
+                            <i data-lucide="mail" class="w-4 h-4"></i>
+                            <span>Send via Email</span>
+                        </button>
+                        
+                        <button type="button" 
+                                onclick="handleContactWhatsApp()" 
+                                class="rounded-none h-16 text-sm tracking-widest uppercase text-white font-semibold flex items-center justify-center gap-2 transition-transform active:scale-[0.98]"
+                                style="background: linear-gradient(135deg, #25D366, #128C7E)">
+                            <i data-lucide="message-circle" class="w-4 h-4"></i>
+                            <span>Send via WhatsApp</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<script>
+    const SUBJECT_MAP = {
+        shipping: "Shipping Inquiry",
+        product: "Product Question",
+        custom: "Custom Order Inquiry",
+        press: "Press / Collaboration",
+        other: "General Inquiry"
+    };
+
+    function buildContactBody() {
+        const name = document.getElementById('contact-name').value.trim();
+        const email = document.getElementById('contact-email').value.trim();
+        const phone = document.getElementById('contact-phone').value.trim();
+        const subjKey = document.getElementById('contact-subject').value;
+        const subjText = SUBJECT_MAP[subjKey] || "Inquiry";
+        const msg = document.getElementById('contact-message').value.trim();
+
+        const body = [
+            "Assalamu Alaikum Shumail,",
+            "",
+            `Topic: ${subjText}`,
+            "",
+            "Message:",
+            msg,
+            "",
+            "— Contact Details —",
+            `Name: ${name}`,
+            `Email: ${email}`,
+            phone ? `Phone / WhatsApp: ${phone}` : "",
+            "",
+            "Looking forward to your response.",
+            "",
+            `— ${name}`,
+        ].filter(Boolean).join("\n");
+
+        return { name, email, subjText, body };
+    }
+
+    function handleContactEmail(e) {
+        e.preventDefault();
+        const { name, subjText, body } = buildContactBody();
+        const subject = `[Shizz Bliss Contact] ${subjText} — ${name}`;
+        window.location.href = `mailto:shumailartwork@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    }
+
+    function handleContactWhatsApp() {
+        const form = document.getElementById('contact-form');
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
+        }
+        const { body } = buildContactBody();
+        window.open(`https://wa.me/923238224001?text=${encodeURIComponent(body)}`, "_blank");
+    }
+</script>
+
+
+</main>
+<div id="site-footer"></div>
+
+<script src="/js/layout.js"></script>
+<script src="/js/cart.js"></script>
+<script src="/js/main.js"></script>
+
+</body>
+</html>

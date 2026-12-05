@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bespoke Commissions | Shumail's Shizz Bliss Studio - Luxury Artisan Store</title>
+    <meta name="description" content="Handcrafted resin art, sculptural scented candles, premium calligraphy vinyl stickers, and textured art from Karachi, Pakistan. Global shipping.">
+    <link rel="icon" href="/favicon.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/assets/css/shizz-bundle.css">
+    <link rel="stylesheet" href="/assets/css/style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+      (function(){try{if(!sessionStorage.getItem('studio_splash_shown')){document.documentElement.classList.add('app-loading');setTimeout(function(){document.documentElement.classList.remove('app-loading')},5000);}}catch(e){}})();
+    </script>
+</head>
+<body class="bg-background text-foreground min-h-screen flex flex-col font-sans antialiased selection:bg-primary/30 selection:text-foreground">
+<div id="site-header"></div>
+<main class="flex-grow">
+
+
+<div class="pt-32 pb-20 bg-secondary/30">
+    <div class="container mx-auto px-6 md:px-12 text-center max-w-3xl">
+        <p class="text-primary tracking-widest uppercase text-xs mb-4">The Atelier</p>
+        <h1 class="text-4xl md:text-6xl font-serif text-foreground mb-6">Bespoke Commissions</h1>
+        <p class="text-muted-foreground font-light text-lg">
+            Every vision deserves its own masterpiece. We work closely with discerning clients to create personalized art that reflects their identity, space, and story.
+        </p>
+    </div>
+</div>
+
+<section class="py-24">
+    <div class="container mx-auto px-6 md:px-12 max-w-3xl">
+        <div class="bg-card border border-border p-8 md:p-12 shadow-2xl shadow-black/50">
+            <h2 class="text-2xl font-serif mb-2 border-b border-border/50 pb-4 text-foreground">Commission Inquiry</h2>
+            <p class="text-xs text-muted-foreground mb-8 mt-4 leading-relaxed">
+                Fill out the form below — your inquiry will be sent directly to <span class="text-primary">shumailartwork@gmail.com</span>. Prefer WhatsApp? Use the green button at the bottom.
+            </p>
+
+            <form id="commission-form" onsubmit="handleEmailSubmit(event)" class="space-y-8">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="space-y-3">
+                        <label for="name" class="text-xs uppercase tracking-widest text-muted-foreground block">Full Name</label>
+                        <input id="name" name="name" required class="w-full bg-transparent border border-border rounded-none h-12 px-4 text-foreground focus:outline-none focus:border-primary text-sm" placeholder="Enter your name">
+                    </div>
+                    <div class="space-y-3">
+                        <label for="email" class="text-xs uppercase tracking-widest text-muted-foreground block">Email Address</label>
+                        <input id="email" name="email" type="email" required class="w-full bg-transparent border border-border rounded-none h-12 px-4 text-foreground focus:outline-none focus:border-primary text-sm" placeholder="Enter your email">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="space-y-3">
+                        <label for="phone" class="text-xs uppercase tracking-widest text-muted-foreground block">Phone / WhatsApp</label>
+                        <input id="phone" name="phone" class="w-full bg-transparent border border-border rounded-none h-12 px-4 text-foreground focus:outline-none focus:border-primary text-sm" placeholder="e.g. 03001234567">
+                    </div>
+                    <div class="space-y-3">
+                        <label for="piece" class="text-xs uppercase tracking-widest text-muted-foreground block">Type of Piece</label>
+                        <input id="piece" name="piece" value="" required class="w-full bg-transparent border border-border rounded-none h-12 px-4 text-foreground focus:outline-none focus:border-primary text-sm" placeholder="e.g. Resin Wall Art, Name Plaque">
+                    </div>
+                </div>
+
+                <div class="space-y-3">
+                    <label for="vision" class="text-xs uppercase tracking-widest text-muted-foreground block">Your Vision</label>
+                    <textarea id="vision" name="vision" required class="w-full bg-transparent border border-border rounded-none min-h-[150px] p-4 text-foreground resize-none focus:outline-none focus:border-primary text-sm leading-relaxed" placeholder="Describe the colors, mood, dimensions, and where the piece will be placed..."></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="space-y-3">
+                        <label for="budget" class="text-xs uppercase tracking-widest text-muted-foreground block">Budget Range (PKR)</label>
+                        <select id="budget" name="budget" class="w-full bg-transparent border border-border rounded-none h-12 px-3 text-foreground text-sm focus:outline-none focus:border-primary">
+                            <option value="" class="bg-background text-foreground">Select a range</option>
+                            <option value="Under Rs. 5,000" class="bg-background text-foreground">Under Rs. 5,000</option>
+                            <option value="Rs. 5,000 - Rs. 15,000" class="bg-background text-foreground">Rs. 5,000 - Rs. 15,000</option>
+                            <option value="Rs. 15,000 - Rs. 50,000" class="bg-background text-foreground">Rs. 15,000 - Rs. 50,000</option>
+                            <option value="Rs. 50,000 - Rs. 1,00,000" class="bg-background text-foreground">Rs. 50,000 - Rs. 1,00,000</option>
+                            <option value="Rs. 1,00,000+" class="bg-background text-foreground">Rs. 1,00,000+</option>
+                        </select>
+                    </div>
+                    <div class="space-y-3">
+                        <label for="timeline" class="text-xs uppercase tracking-widest text-muted-foreground block">Desired Timeline</label>
+                        <input id="timeline" name="timeline" class="w-full bg-transparent border border-border rounded-none h-12 px-4 text-foreground focus:outline-none focus:border-primary text-sm" placeholder="e.g. 4-6 weeks, flexible">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-10">
+                    <button type="submit" 
+                            class="rounded-none h-16 text-sm tracking-widest uppercase text-black font-semibold flex items-center justify-center gap-2 transition-transform active:scale-[0.98]"
+                            style="background: linear-gradient(135deg,#d4af37,#e8729a,#a78bfa)">
+                        <i data-lucide="mail" class="w-4 h-4"></i>
+                        <span>Send via Email</span>
+                    </button>
+                    
+                    <button type="button" 
+                            onclick="handleWhatsAppSubmit()" 
+                            class="rounded-none h-16 text-sm tracking-widest uppercase text-white font-semibold flex items-center justify-center gap-2 transition-transform active:scale-[0.98]"
+                            style="background: linear-gradient(135deg, #25D366, #128C7E)">
+                        <i data-lucide="message-circle" class="w-4 h-4"></i>
+                        <span>Send via WhatsApp</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div class="mt-16 text-center space-y-4">
+            <p class="text-sm font-light text-muted-foreground leading-relaxed">
+                Please note that bespoke commissions require a non-refundable deposit upon design approval. Our current waitlist for major resin installations is 6-8 weeks.
+            </p>
+            <p class="text-xs text-muted-foreground/70">
+                Direct contact: <span class="text-primary">shumailartwork@gmail.com</span>
+            </p>
+        </div>
+    </div>
+</section>
+
+<script>
+    function buildBody() {
+        const name = document.getElementById('name').value.trim();
+        const email = document.getElementById('email').value.trim();
+        const phone = document.getElementById('phone').value.trim();
+        const piece = document.getElementById('piece').value.trim();
+        const vision = document.getElementById('vision').value.trim();
+        const budget = document.getElementById('budget').value;
+        const timeline = document.getElementById('timeline').value.trim();
+
+        const lines = [
+            "Assalamu Alaikum Shumail,",
+            "",
+            "I would like to commission a bespoke piece. Here are the details:",
+            "",
+            `Name: ${name}`,
+            `Email: ${email}`,
+            phone ? `Phone / WhatsApp: ${phone}` : "",
+            `Type of Piece: ${piece}`,
+            "",
+            "My Vision:",
+            vision,
+            "",
+            `Budget Range: ${budget || "Not specified"}`,
+            `Desired Timeline: ${timeline || "Flexible"}`,
+            "",
+            "Looking forward to hearing from you.",
+            "",
+            `— ${name}`,
+        ].filter(Boolean);
+
+        return { name, email, body: lines.join("\n"), piece };
+    }
+
+    function handleEmailSubmit(e) {
+        e.preventDefault();
+        const { body, piece } = buildBody();
+        const subject = `Bespoke Commission Inquiry${piece ? ' — ' + piece : ''}`;
+        window.location.href = `mailto:shumailartwork@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    }
+
+    function handleWhatsAppSubmit() {
+        const form = document.getElementById('commission-form');
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
+        }
+        const { body } = buildBody();
+        window.open(`https://wa.me/923238224001?text=${encodeURIComponent(body)}`, "_blank");
+    }
+</script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var p = new URLSearchParams(location.search).get('piece');
+    var el = document.getElementById('piece');
+    if (p && el) el.value = p;
+  });
+</script>
+
+</main>
+<div id="site-footer"></div>
+
+<script src="/js/layout.js"></script>
+<script src="/js/cart.js"></script>
+<script src="/js/main.js"></script>
+
+</body>
+</html>

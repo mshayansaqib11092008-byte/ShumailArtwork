@@ -1,0 +1,37 @@
+[
+  {
+    "id": "resin-art",
+    "name": "Resin Art",
+    "description": "Bespoke pieces that capture time, light, and identity in crystal-clear resin.",
+    "image": "assets/images/pen.png",
+    "accentColor": "#e8729a"
+  },
+  {
+    "id": "scented-candles",
+    "name": "Scented Candles",
+    "description": "Sculptural fragrances that transform the atmosphere of your sanctuary.",
+    "image": "assets/images/peony-candle.png",
+    "accentColor": "#fbbf24"
+  },
+  {
+    "id": "vinyl-stickers",
+    "name": "Vinyl Stickers",
+    "description": "Premium custom calligraphy vinyl decals — bold, precise, and built to last on any surface.",
+    "image": "assets/images/WhatsApp_Image_2026-04-19_at_8.59.39_PM_(6)_1776784663607.jpeg",
+    "accentColor": "#60a5fa"
+  },
+  {
+    "id": "textured-art",
+    "name": "Textured Art",
+    "description": "Tactile masterpieces blending traditional heritage with dimensional modernity.",
+    "image": "assets/images/peacock.png",
+    "accentColor": "#a78bfa"
+  },
+  {
+    "id": "creators-studio",
+    "name": "Creator's Studio",
+    "description": "Premium tools and supplies curated for the discerning artisan.",
+    "image": "assets/images/hero.png",
+    "accentColor": "#34d399"
+  }
+]

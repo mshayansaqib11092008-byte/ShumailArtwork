@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin | Shizz Bliss Studio</title>
+<link rel="icon" href="/favicon.ico">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config={theme:{extend:{fontFamily:{serif:['Playfair Display','serif'],sans:['Plus Jakarta Sans','sans-serif']}}}}</script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+  .inp{width:100%;background:#0a0a0e;border:1px solid rgba(255,255,255,.15);border-radius:.5rem;padding:.7rem 1rem;font-size:.85rem;color:#fff;outline:none}
+  .inp:focus{border-color:#d4af37}
+  .lbl{display:block;font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:#d1d5db;font-weight:500;margin-bottom:.4rem}
+  .gold{background:linear-gradient(135deg,#d4af37,#e8729a,#a78bfa)}
+</style>
+</head>
+<body class="bg-[#0a0a0d] text-gray-200 min-h-screen font-sans antialiased">
+
+<!-- LOGIN -->
+<div id="login-view" class="hidden min-h-screen flex items-center justify-center p-6">
+  <form id="login-form" class="w-full max-w-md bg-[#121218] border border-white/10 rounded-2xl p-8 space-y-6 shadow-2xl">
+    <div class="text-center space-y-3">
+      <div class="w-16 h-16 rounded-full bg-white/5 border border-[#d4af37]/30 mx-auto flex items-center justify-center text-[#d4af37]"><i data-lucide="lock" class="w-7 h-7"></i></div>
+      <h1 class="text-2xl font-serif text-white">Studio Management</h1>
+      <p class="text-xs text-gray-400 uppercase tracking-widest font-mono">Shumail's Shizz Bliss Admin</p>
+    </div>
+    <div id="login-error" class="hidden p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-300 text-xs"></div>
+    <div>
+      <label class="lbl" for="pw">Admin Password</label>
+      <input id="pw" type="password" class="inp font-mono" placeholder="Enter studio key..." autocomplete="current-password" required>
+      <p class="text-[11px] text-gray-500 mt-2 italic font-mono">* Case sensitive.</p>
+    </div>
+    <button class="w-full py-4 rounded-lg text-black font-semibold text-xs uppercase tracking-widest gold" type="submit">Access Admin Panel</button>
+    <div class="text-center"><a href="/" class="text-xs text-gray-500 hover:text-gray-300">← Return to Store</a></div>
+  </form>
+</div>
+
+<!-- APP -->
+<div id="app-view" class="hidden">
+  <header class="bg-[#101017] border-b border-white/10 sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-6">
+        <div>
+          <span class="font-serif text-white font-semibold text-sm tracking-wider uppercase block leading-tight">Shizz Bliss</span>
+          <span class="text-[10px] text-[#d4af37] tracking-widest uppercase font-mono">Artisan Admin Suite</span>
+        </div>
+        <nav class="flex items-center gap-1">
+          <button data-tab="products" class="tab px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1.5"><i data-lucide="package" class="w-3.5 h-3.5"></i>Products</button>
+          <button data-tab="orders" class="tab px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1.5"><i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i>Orders <span id="pending-dot" class="hidden w-2 h-2 rounded-full bg-[#e8729a]"></span></button>
+        </nav>
+      </div>
+      <div class="flex items-center gap-4 text-xs">
+        <a href="/" target="_blank" class="text-gray-400 hover:text-white flex items-center gap-1.5"><i data-lucide="external-link" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">View Live Store</span></a>
+        <button id="logout" class="px-3 py-1.5 rounded bg-red-500/10 border border-red-500/30 text-red-400 hover:bg-red-500 hover:text-white font-semibold flex items-center gap-1.5"><i data-lucide="log-out" class="w-3.5 h-3.5"></i>Log Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-6 py-10">
+    <div id="flash" class="hidden mb-6 p-4 rounded-lg bg-[#d4af37]/10 border border-[#d4af37]/30 text-[#d4af37] text-xs"></div>
+
+    <!-- PRODUCTS TAB -->
+    <section id="tab-products" class="hidden">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
+        <div>
+          <h1 class="text-3xl font-serif text-white font-semibold">Store Catalog & Products</h1>
+          <p class="text-xs text-gray-400 mt-1">Manage product cards, pricing, pictures, videos and details. Changes go live instantly.</p>
+        </div>
+        <button id="add-product" class="px-5 py-3 rounded gold text-black font-semibold text-xs uppercase tracking-widest flex items-center gap-2"><i data-lucide="plus-circle" class="w-4 h-4"></i>Add New Product</button>
+      </div>
+      <div id="p-kpis" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10"></div>
+      <div class="bg-[#121218] border border-white/10 rounded-2xl overflow-hidden">
+        <div class="p-5 border-b border-white/10 flex items-center justify-between gap-4">
+          <h3 class="font-serif text-base text-white">Live Products</h3>
+          <input id="p-search" class="inp !w-64 !py-1.5 !text-xs" placeholder="Filter products...">
+        </div>
+        <div class="overflow-x-auto"><table class="w-full text-left text-xs">
+          <thead class="bg-[#0e0e14] text-gray-400 uppercase tracking-wider text-[10px]"><tr>
+            <th class="py-4 px-6">Media</th><th class="py-4 px-6">Product</th><th class="py-4 px-6">Category</th><th class="py-4 px-6">Price</th><th class="py-4 px-6 text-right">Actions</th></tr></thead>
+          <tbody id="p-body" class="divide-y divide-white/5"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <!-- ORDERS TAB -->
+    <section id="tab-orders" class="hidden">
+      <div class="mb-8">
+        <h1 class="text-3xl font-serif text-white font-semibold">Orders & Fulfillment</h1>
+        <p class="text-xs text-gray-400 mt-1">Track and update customer orders from your storefront.</p>
+      </div>
+      <div id="o-kpis" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10"></div>
+      <div class="bg-[#121218] border border-white/10 rounded-2xl overflow-hidden">
+        <div class="p-5 border-b border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h3 class="font-serif text-base text-white">All Orders</h3>
+          <div class="flex gap-3">
+            <select id="o-status" class="inp !w-auto !py-1.5 !text-xs"><option value="">All Statuses</option><option>pending</option><option>confirmed</option><option>shipped</option><option>delivered</option></select>
+            <input id="o-search" class="inp !w-56 !py-1.5 !text-xs" placeholder="Search orders...">
+            <button id="o-refresh" class="px-3 rounded bg-white/10 hover:bg-white/20 text-xs" title="Refresh"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i></button>
+          </div>
+        </div>
+        <div id="o-list" class="divide-y divide-white/5"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- PRODUCT MODAL -->
+<div id="p-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm overflow-y-auto p-4">
+  <form id="p-form" class="max-w-3xl mx-auto my-6 bg-[#121218] border border-white/10 rounded-2xl p-6 md:p-8 space-y-6">
+    <div class="flex items-center justify-between"><h2 id="p-title" class="text-2xl font-serif text-white">Add New Product</h2><button type="button" id="p-close" class="text-gray-400 hover:text-white text-2xl leading-none">&times;</button></div>
+    <div id="p-error" class="hidden p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-300 text-xs"></div>
+    <div class="grid md:grid-cols-2 gap-5">
+      <div><label class="lbl">Product Name *</label><input id="f-name" class="inp" required></div>
+      <div><label class="lbl">Category *</label><select id="f-cat" class="inp" required></select></div>
+      <div><label class="lbl">Price in PKR (Rs.) *</label><input id="f-price" type="number" min="1" step="1" class="inp font-mono" required></div>
+      <div><label class="lbl">Tagline</label><input id="f-tagline" class="inp"></div>
+    </div>
+    <div><label class="lbl">Detailed Description</label><textarea id="f-desc" rows="4" class="inp"></textarea></div>
+    <div><label class="lbl">Key Features <span class="normal-case text-gray-500">(one per line)</span></label><textarea id="f-features" rows="4" class="inp font-mono"></textarea></div>
+    <label class="flex items-center gap-3 p-4 rounded-lg bg-white/5 text-xs cursor-pointer"><input id="f-custom" type="checkbox" class="w-4 h-4"> Mark as <strong>Bespoke / Customizable</strong> piece</label>
+
+    <div class="p-5 rounded-xl bg-[#0e0e14] border border-white/10 space-y-3">
+      <label class="lbl !mb-0">Product Picture</label>
+      <div class="flex items-center gap-4"><img id="f-img-preview" class="w-20 h-20 rounded-lg object-cover bg-black/40 border border-white/10" alt=""><div class="flex-1 space-y-2">
+        <input id="f-img-file" type="file" accept="image/*" class="text-xs text-gray-400 file:mr-3 file:py-2 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-white/10 file:text-white">
+        <input id="f-img" class="inp !py-2 !text-xs" placeholder="…or paste an image URL / path">
+      </div></div>
+      <p class="text-[11px] text-gray-500">Uploads up to ~5 MB. Large photos are shrunk automatically in your browser.</p>
+    </div>
+    <div class="p-5 rounded-xl bg-[#0e0e14] border border-white/10 space-y-3">
+      <label class="lbl !mb-0 text-[#60a5fa]">Product Video (optional)</label>
+      <input id="f-vid-file" type="file" accept="video/mp4,video/webm" class="text-xs text-gray-400 file:mr-3 file:py-2 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-white/10 file:text-white">
+      <input id="f-vid" class="inp !py-2 !text-xs" placeholder="YouTube link or direct .mp4 URL (best for big videos)">
+      <p class="text-[11px] text-gray-500">Direct uploads are limited to ~5 MB on Netlify — for longer videos paste a YouTube link.</p>
+    </div>
+    <div class="flex justify-end gap-3 pt-4 border-t border-white/10">
+      <button type="button" id="p-cancel" class="px-5 py-3 text-xs text-gray-400 hover:text-white">Cancel</button>
+      <button id="p-save" class="px-8 py-3 rounded gold text-black font-semibold text-xs uppercase tracking-widest">Publish Product</button>
+    </div>
+  </form>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = (n) => 'Rs. ' + Math.round(Number(n)||0).toLocaleString('en-US');
+const media = (p) => !p ? '/assets/images/hero.png' : (/^(https?:)?\/\//.test(p) || p.startsWith('/')) ? p : '/' + p;
+const icons = () => window.lucide && lucide.createIcons();
+let token = sessionStorage.getItem('shizz_admin_token') || '';
+let products = [], cats = [], orders = [], editingId = null;
+
+async function api(path, opts = {}) {
+  const headers = { ...(opts.headers || {}), Authorization: 'Bearer ' + token };
+  if (opts.body && !(opts.body instanceof FormData)) headers['Content-Type'] = 'application/json';
+  const res = await fetch(path, { ...opts, headers, body: opts.body && !(opts.body instanceof FormData) ? JSON.stringify(opts.body) : opts.body });
+  if (res.status === 401) { logout(true); throw new Error('Session expired — please log in again.'); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Request failed (' + res.status + ')');
+  return data;
+}
+function flash(msg) { const f = $('#flash'); f.textContent = msg; f.classList.remove('hidden'); clearTimeout(flash.t); flash.t = setTimeout(() => f.classList.add('hidden'), 4000); }
+function logout(expired) { token = ''; sessionStorage.removeItem('shizz_admin_token'); showLogin(expired ? 'Session expired. Please log in again.' : ''); }
+
+/* ---------- login ---------- */
+function showLogin(msg) {
+  $('#app-view').classList.add('hidden'); $('#login-view').classList.remove('hidden');
+  const e = $('#login-error'); e.textContent = msg || ''; e.classList.toggle('hidden', !msg); icons();
+}
+$('#login-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  try {
+    const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('#pw').value }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Login failed');
+    token = d.token; sessionStorage.setItem('shizz_admin_token', token); $('#pw').value = ''; boot();
+  } catch (e) { showLogin(e.message); }
+});
+$('#logout').onclick = () => logout(false);
+
+/* ---------- tabs ---------- */
+function setTab(t) {
+  ['products', 'orders'].forEach(x => $('#tab-' + x).classList.toggle('hidden', x !== t));
+  document.querySelectorAll('.tab').forEach(b => {
+    const on = b.dataset.tab === t;
+    b.className = 'tab px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1.5 ' + (on ? 'bg-[#d4af37]/15 text-[#d4af37] border border-[#d4af37]/30' : 'text-gray-400 hover:text-white hover:bg-white/5');
+  });
+  if (t === 'orders') loadOrders();
+}
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+
+/* ---------- products ---------- */
+const kpi = (label, val, color = 'text-white') => `<div class="p-5 rounded-xl bg-[#121218] border border-white/5"><span class="text-[10px] uppercase tracking-wider text-gray-500 block mb-1">${label}</span><span class="text-2xl font-serif font-bold ${color}">${val}</span></div>`;
+
+async function loadProducts() {
+  const [p, c] = await Promise.all([fetch('/api/products', { cache: 'no-store' }).then(r => r.json()), fetch('/data/categories.json').then(r => r.json())]);
+  products = p; cats = c; renderProducts();
+}
+function renderProducts() {
+  $('#p-kpis').innerHTML = kpi('Total Products', products.length) + kpi('Categories', cats.length, 'text-[#d4af37]') + kpi('With Videos', products.filter(p => p.video).length, 'text-[#60a5fa]') + kpi('Bespoke / Custom', products.filter(p => p.isCustom).length, 'text-[#e8729a]');
+  const q = $('#p-search').value.toLowerCase();
+  $('#p-body').innerHTML = products.filter(p => (p.name + ' ' + p.categoryId).toLowerCase().includes(q)).map(p => `
+    <tr class="hover:bg-white/[0.02]">
+      <td class="py-4 px-6"><img src="${esc(media(p.image))}" class="w-14 h-14 rounded-lg object-cover border border-white/10" onerror="this.src='/assets/images/hero.png'"></td>
+      <td class="py-4 px-6 max-w-xs"><a class="font-semibold text-white text-sm hover:text-[#d4af37]" target="_blank" href="/product.html?id=${encodeURIComponent(p.id)}">${esc(p.name)}</a>
+        <div class="text-gray-400 truncate mt-0.5">${esc(p.tagline || '')}</div>
+        ${p.isCustom ? '<span class="inline-block mt-1 text-[9px] uppercase px-1.5 py-0.5 rounded bg-[#e8729a]/20 text-[#e8729a]">Custom Order</span>' : ''}${p.video ? '<span class="inline-block mt-1 ml-1 text-[9px] uppercase px-1.5 py-0.5 rounded bg-[#60a5fa]/20 text-[#60a5fa]">Video</span>' : ''}</td>
+      <td class="py-4 px-6"><span class="px-2.5 py-1 rounded text-[10px] uppercase bg-white/5 border border-white/10 text-gray-300">${esc(p.categoryId)}</span></td>
+      <td class="py-4 px-6 font-mono text-sm text-[#d4af37] font-semibold">${money(p.price)}</td>
+      <td class="py-4 px-6 text-right whitespace-nowrap">
+        <button data-edit="${esc(p.id)}" class="px-3 py-1.5 rounded bg-[#d4af37]/10 border border-[#d4af37]/30 text-[#d4af37] hover:bg-[#d4af37] hover:text-black font-semibold">Edit</button>
+        <button data-del="${esc(p.id)}" class="ml-2 px-3 py-1.5 rounded bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500 hover:text-white">Delete</button>
+      </td></tr>`).join('') || '<tr><td colspan="5" class="py-12 text-center text-gray-500">No products found.</td></tr>';
+}
+$('#p-search').oninput = renderProducts;
+$('#p-body').addEventListener('click', async (e) => {
+  const ed = e.target.closest('[data-edit]'), dl = e.target.closest('[data-del]');
+  if (ed) openForm(products.find(p => p.id === ed.dataset.edit));
+  if (dl) {
+    const p = products.find(x => x.id === dl.dataset.del);
+    if (!confirm(`Remove "${p.name}" from your store? This cannot be undone.`)) return;
+    try { await api('/api/products/' + encodeURIComponent(p.id), { method: 'DELETE' }); flash('Product was removed from the catalog.'); loadProducts(); } catch (er) { alert(er.message); }
+  }
+});
+
+function openForm(p) {
+  editingId = p ? p.id : null;
+  $('#p-title').textContent = p ? 'Edit Product' : 'Add New Product';
+  $('#p-save').textContent = p ? 'Save Changes' : 'Publish Product';
+  $('#f-cat').innerHTML = '<option value="">Select category</option>' + cats.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  $('#f-name').value = p?.name || ''; $('#f-cat').value = p?.categoryId || ''; $('#f-price').value = p?.price || '';
+  $('#f-tagline').value = p?.tagline || ''; $('#f-desc').value = p?.description || '';
+  $('#f-features').value = (p?.features || []).join('\n'); $('#f-custom').checked = !!p?.isCustom;
+  $('#f-img').value = p?.image || ''; $('#f-vid').value = p?.video || '';
+  $('#f-img-file').value = ''; $('#f-vid-file').value = '';
+  $('#f-img-preview').src = media(p?.image);
+  $('#p-error').classList.add('hidden'); $('#p-modal').classList.remove('hidden'); document.body.style.overflow = 'hidden';
+}
+const closeForm = () => { $('#p-modal').classList.add('hidden'); document.body.style.overflow = ''; };
+$('#add-product').onclick = () => openForm(null);
+$('#p-close').onclick = $('#p-cancel').onclick = closeForm;
+$('#f-img').oninput = () => $('#f-img-preview').src = media($('#f-img').value);
+$('#f-img-file').onchange = (e) => { const f = e.target.files[0]; if (f) $('#f-img-preview').src = URL.createObjectURL(f); };
+
+/* shrink big photos in the browser so they fit the 6 MB function limit */
+async function shrinkImage(file, maxDim = 1600, quality = 0.85) {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 400 * 1024) return file;
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, maxDim / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  const type = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+  const blob = await new Promise(r => c.toBlob(r, type, quality));
+  return blob && blob.size < file.size ? new File([blob], file.name.replace(/\.\w+$/, type === 'image/png' ? '.png' : '.jpg'), { type }) : file;
+}
+async function upload(file) {
+  const fd = new FormData(); fd.append('file', file);
+  return (await api('/api/upload', { method: 'POST', body: fd })).url;
+}
+
+$('#p-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const btn = $('#p-save'), err = $('#p-error'); err.classList.add('hidden');
+  btn.disabled = true; const label = btn.textContent; btn.textContent = 'Saving…';
+  try {
+    let image = $('#f-img').value.trim(), video = $('#f-vid').value.trim();
+    const imgFile = $('#f-img-file').files[0], vidFile = $('#f-vid-file').files[0];
+    if (imgFile) { btn.textContent = 'Uploading picture…'; image = await upload(await shrinkImage(imgFile)); }
+    if (vidFile) { btn.textContent = 'Uploading video…'; video = await upload(vidFile); }
+    const body = { name: $('#f-name').value, categoryId: $('#f-cat').value, price: $('#f-price').value, tagline: $('#f-tagline').value,
+      description: $('#f-desc').value, features: $('#f-features').value, isCustom: $('#f-custom').checked, image, video };
+    await api(editingId ? '/api/products/' + encodeURIComponent(editingId) : '/api/products', { method: editingId ? 'PUT' : 'POST', body });
+    closeForm(); flash(editingId ? 'Product updated successfully.' : 'New product successfully added to your store!'); loadProducts();
+  } catch (e) { err.textContent = e.message; err.classList.remove('hidden'); }
+  finally { btn.disabled = false; btn.textContent = label; }
+});
+
+/* ---------- orders ---------- */
+const STATUS_COLORS = { pending: 'bg-[#d4af37]/15 text-[#d4af37]', confirmed: 'bg-[#60a5fa]/15 text-[#60a5fa]', shipped: 'bg-[#a78bfa]/15 text-[#a78bfa]', delivered: 'bg-[#34d399]/15 text-[#34d399]' };
+async function loadOrders() { try { orders = await api('/api/orders'); renderOrders(); } catch (e) { $('#o-list').innerHTML = `<div class="py-12 text-center text-red-400 text-xs">${esc(e.message)}</div>`; } }
+function renderOrders() {
+  const pending = orders.filter(o => o.status === 'pending').length;
+  $('#pending-dot').classList.toggle('hidden', !pending);
+  $('#o-kpis').innerHTML = kpi('Total Orders', orders.length) + kpi('Pending Orders', pending, 'text-[#d4af37]') + kpi('Delivered Orders', orders.filter(o => o.status === 'delivered').length, 'text-[#34d399]') + kpi('Total Revenue', money(orders.reduce((t, o) => t + (+o.total || 0), 0)), 'text-[#e8729a]');
+  const st = $('#o-status').value, q = $('#o-search').value.toLowerCase();
+  const list = orders.filter(o => (!st || o.status === st) && JSON.stringify(o).toLowerCase().includes(q));
+  if (!list.length) { $('#o-list').innerHTML = '<div class="py-16 text-center"><h4 class="font-serif text-lg text-gray-400 mb-1">No orders found</h4><p class="text-xs text-gray-500">Orders placed on your storefront will appear here.</p></div>'; return; }
+  $('#o-list').innerHTML = list.map(o => `
+    <div class="p-5 grid md:grid-cols-12 gap-4 text-xs">
+      <div class="md:col-span-3"><div class="font-mono font-semibold text-white">${esc(o.id)}</div><div class="text-gray-500 mt-1">${esc(new Date(o.createdAt.includes('T') ? o.createdAt : o.createdAt.replace(' ', 'T')).toLocaleString())}</div>
+        <span class="inline-block mt-2 px-2 py-0.5 rounded uppercase tracking-wider text-[10px] font-semibold ${STATUS_COLORS[o.status] || ''}">${esc(o.status)}</span></div>
+      <div class="md:col-span-3"><div class="text-white font-semibold">${esc(o.customer.name)}</div>
+        <a class="text-[#25D366] hover:underline" target="_blank" href="https://wa.me/${esc(String(o.customer.phone).replace(/[^\d]/g, '').replace(/^0/, '92'))}">${esc(o.customer.phone)}</a>
+        <div class="text-gray-400 mt-1">${esc(o.customer.city)} — ${esc(o.customer.address)}</div>${o.customer.notes ? `<div class="text-gray-500 italic mt-1">“${esc(o.customer.notes)}”</div>` : ''}</div>
+      <div class="md:col-span-3 space-y-1">${o.items.map(i => `<div class="flex items-center gap-2"><img src="${esc(media(i.image))}" class="w-8 h-8 rounded object-cover" onerror="this.style.display='none'"><span class="text-gray-300">${esc(i.name)} <span class="text-gray-500">× ${i.quantity}</span></span></div>`).join('')}
+        <div class="font-mono text-[#d4af37] font-semibold pt-1">${money(o.total)}</div></div>
+      <div class="md:col-span-3 flex md:justify-end items-start gap-2">
+        <select data-status="${esc(o.id)}" class="inp !w-auto !py-1.5 !text-xs">${['pending', 'confirmed', 'shipped', 'delivered'].map(s => `<option ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
+        <button data-odel="${esc(o.id)}" class="px-3 py-1.5 rounded bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500 hover:text-white">Delete</button></div>
+    </div>`).join('');
+}
+$('#o-status').onchange = $('#o-search').oninput = renderOrders;
+$('#o-refresh').onclick = loadOrders;
+$('#o-list').addEventListener('change', async (e) => {
+  const s = e.target.closest('[data-status]'); if (!s) return;
+  try { await api('/api/orders/' + encodeURIComponent(s.dataset.status), { method: 'PATCH', body: { status: s.value } }); flash('Order status updated successfully.'); loadOrders(); } catch (er) { alert(er.message); }
+});
+$('#o-list').addEventListener('click', async (e) => {
+  const d = e.target.closest('[data-odel]'); if (!d) return;
+  if (!confirm('Delete order ' + d.dataset.odel + '?')) return;
+  try { await api('/api/orders/' + encodeURIComponent(d.dataset.odel), { method: 'DELETE' }); flash('Order was removed from the system.'); loadOrders(); } catch (er) { alert(er.message); }
+});
+
+/* ---------- boot ---------- */
+async function boot() {
+  if (!token) return showLogin();
+  $('#login-view').classList.add('hidden'); $('#app-view').classList.remove('hidden');
+  setTab('products'); icons();
+  try { await loadProducts(); api('/api/orders').then(o => { orders = o; $('#pending-dot').classList.toggle('hidden', !o.some(x => x.status === 'pending')); }).catch(() => {}); } catch (e) { flash(e.message); }
+  icons();
+}
+boot();
+</script>
+</body>
+</html>

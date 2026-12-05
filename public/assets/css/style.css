@@ -1,0 +1,510 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+
+:root {
+  --font-serif: 'Playfair Display', serif;
+  --font-sans: 'Plus Jakarta Sans', sans-serif;
+  --bg-dark: #0a0a0c;
+  --bg-card: #121218;
+  --bg-card-hover: #181822;
+  --gold: #d4af37;
+  --gold-glow: rgba(212, 175, 55, 0.35);
+  --border-color: rgba(255, 255, 255, 0.08);
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg-dark);
+  color: #f3f3f6;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4, .font-serif {
+  font-family: var(--font-serif);
+}
+
+/* Gradient text effect */
+.gradient-wing-text {
+  background: linear-gradient(135deg, #d4af37 0%, #e8729a 30%, #a78bfa 60%, #60a5fa 85%, #34d399 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.gradient-gold-text {
+  background: linear-gradient(135deg, #f7df8d 0%, #d4af37 50%, #aa8421 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.gradient-border-gold {
+  border-image: linear-gradient(135deg, #d4af37, #e8729a, #a78bfa) 1;
+}
+
+/* Luxury button styling */
+.btn-luxury {
+  background: linear-gradient(135deg, #d4af37 0%, #e8729a 50%, #a78bfa 100%);
+  color: #000;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  transition: all 0.4s ease;
+  box-shadow: 0 4px 20px rgba(212, 175, 55, 0.25);
+}
+
+.btn-luxury:hover {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 8px 30px rgba(232, 114, 154, 0.45);
+}
+
+.btn-outline-gold {
+  border: 1px solid rgba(212, 175, 55, 0.4);
+  color: #f3f3f6;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  transition: all 0.3s ease;
+}
+
+.btn-outline-gold:hover {
+  border-color: #d4af37;
+  background: rgba(212, 175, 55, 0.1);
+  box-shadow: 0 0 25px rgba(212, 175, 55, 0.25);
+  transform: translateY(-2px);
+}
+
+/* Cart slide drawer */
+#cart-drawer {
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+#cart-drawer.open {
+  transform: translateX(0);
+}
+
+#cart-backdrop {
+  transition: opacity 0.35s ease;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0a0a0c;
+}
+::-webkit-scrollbar-thumb {
+  background: #2a2a38;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #d4af37;
+}
+
+/* Toast notifications */
+#toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 999999;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.toast {
+  pointer-events: auto;
+  background: #14141d;
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  padding: 16px 20px;
+  border-radius: 4px;
+  color: #fff;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.8), 0 0 20px rgba(212,175,55,0.15);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  animation: toastIn 0.3s ease forwards;
+  max-width: 380px;
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes toastOut {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(20px); }
+}
+
+/* Cart toast smooth transition */
+#cart-toast {
+  transition: opacity 0.3s ease;
+  z-index: 999999 !important;
+}
+
+/* Fly-to-cart animation */
+#fly-item {
+  transition: all 0.65s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 999999 !important;
+}
+
+/* Cart badge bounce */
+#cart-badge, #cart-badge-mobile {
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Line clamp utility */
+.line-clamp-1 {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Animate cart items */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fadeIn {
+  animation: fadeIn 0.3s ease forwards;
+}
+
+/* ==========================================================================
+   Mobile Menu Drawer & Overlay (Supreme High Priority Over All Banners & Heroes)
+   ========================================================================== */
+#mobile-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  background-color: rgba(0, 0, 0, 0.85) !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  z-index: 99998 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 0.35s ease !important;
+}
+
+#mobile-backdrop.is-open {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+#mobile-menu {
+  position: fixed !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  width: 100% !important;
+  max-width: 360px !important;
+  background-color: #0c0c10 !important; /* Pure solid luxury dark, non-transparent */
+  border-left: 1px solid rgba(255, 255, 255, 0.12) !important;
+  z-index: 99999 !important;
+  box-shadow: -15px 0 60px rgba(0, 0, 0, 0.95) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  transform: translateX(105%) !important;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  pointer-events: none;
+}
+
+#mobile-menu.is-open {
+  transform: translateX(0%) !important;
+  pointer-events: auto !important;
+}
+
+/* Cart slide drawer high z-index */
+#cart-backdrop {
+  z-index: 99990 !important;
+}
+#cart-drawer {
+  z-index: 99995 !important;
+}
+
+/* ==========================================================================
+   Product Grid System (Rock-solid Responsive Grid: 2 cols on mobile, 4 on laptop, 5 on desktop)
+   ========================================================================== */
+.eco-product-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important; /* STRICT 2 COLUMNS ON MOBILE */
+  gap: 0.55rem !important; /* Compact 9px gap on mobile */
+  width: 100% !important;
+}
+
+/* Tablet (sm: >= 640px) -> 3 Columns */
+@media (min-width: 640px) {
+  .eco-product-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 0.75rem !important;
+  }
+}
+
+/* Laptops & Medium Screens (md: >= 768px) -> 4 Columns */
+@media (min-width: 768px) {
+  .eco-product-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 0.95rem !important;
+  }
+}
+
+/* Large Desktops (xl: >= 1280px) -> 5 Columns */
+@media (min-width: 1280px) {
+  .eco-product-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 1.15rem !important;
+  }
+}
+
+/* Utility grid helpers */
+.grid-cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+.grid-cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+.grid-cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+.grid-cols-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+}
+
+/* ==========================================================================
+   Product Card Redesign (Compact E-Commerce Proportions with Rainbow Aura Hover)
+   ========================================================================== */
+.eco-product-card {
+  background-color: #111116;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.75rem;
+  padding: 0.45rem;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+@media (min-width: 640px) {
+  .eco-product-card {
+    padding: 0.65rem;
+    border-radius: 0.9rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .eco-product-card {
+    padding: 0.75rem;
+    border-radius: 1rem;
+  }
+}
+
+/* Multi-color gradient border on hover (no pure yellow!) */
+.eco-product-card::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, #d4af37 0%, #e8729a 30%, #a78bfa 60%, #60a5fa 85%, #34d399 100%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.eco-product-card:hover {
+  transform: translateY(-4px);
+  border-color: transparent;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.85),
+              0 0 20px rgba(232, 114, 154, 0.18),
+              0 0 25px rgba(96, 165, 250, 0.15),
+              0 0 20px rgba(212, 175, 55, 0.12);
+}
+
+.eco-product-card:hover::before {
+  opacity: 1;
+}
+
+/* Compact Image Box (aspect-ratio 4:5 for modern clean look) */
+.eco-img-box {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  background-color: #16161f;
+  margin-bottom: 0.4rem;
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .eco-img-box {
+    border-radius: 0.65rem;
+    margin-bottom: 0.55rem;
+  }
+}
+
+.eco-badge-pill {
+  position: absolute;
+  top: 0.35rem;
+  left: 0.35rem;
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(250, 232, 184, 0.25);
+  color: #fae8b8 !important; /* Cream Gold */
+  font-size: 0.52rem;
+  font-weight: 600;
+  padding: 0.12rem 0.38rem;
+  border-radius: 9999px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  z-index: 10;
+  pointer-events: none;
+}
+
+@media (min-width: 640px) {
+  .eco-badge-pill {
+    top: 0.5rem;
+    left: 0.5rem;
+    font-size: 0.62rem;
+    padding: 0.2rem 0.55rem;
+  }
+}
+
+/* Signature Multi-Color Gradient Bottom Line on hover */
+.eco-gradient-line {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 2.5px;
+  background: linear-gradient(90deg, #d4af37 0%, #e8729a 30%, #a78bfa 60%, #60a5fa 85%, #34d399 100%);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s ease;
+  z-index: 10;
+}
+
+.eco-product-card:hover .eco-gradient-line {
+  transform: scaleX(1);
+}
+
+/* Swatch Dots */
+.eco-swatch-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  display: inline-block;
+  box-shadow: 0 0 3px rgba(0, 0, 0, 0.6);
+  transition: transform 0.2s ease;
+}
+
+@media (min-width: 640px) {
+  .eco-swatch-dot {
+    width: 8px;
+    height: 8px;
+  }
+}
+
+.eco-product-card:hover .eco-swatch-dot {
+  transform: scale(1.2);
+}
+
+/* Product Title in Cinzel Luxury Roman Font & Cream Gold */
+.eco-title {
+  font-family: 'Cinzel', serif !important;
+  color: #fae8b8 !important; /* Elegant Cream Gold */
+  font-size: 0.72rem !important; /* Minimal compact on mobile */
+  font-weight: 600 !important;
+  letter-spacing: 0.04em !important;
+  line-height: 1.35 !important;
+  transition: all 0.25s ease;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@media (min-width: 640px) {
+  .eco-title {
+    font-size: 0.82rem !important; /* Refined luxury Roman typography on desktop / tablet */
+    letter-spacing: 0.05em !important;
+  }
+}
+
+.eco-product-card:hover .eco-title {
+  color: #fff4d4 !important;
+  text-shadow: 0 0 10px rgba(250, 232, 184, 0.45);
+}
+
+/* Amount / Price in Signature Multi-Colour Rainbow Gradient */
+.eco-price {
+  background: linear-gradient(135deg, #d4af37 0%, #e8729a 28%, #a78bfa 55%, #60a5fa 78%, #34d399 100%) !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  display: inline-block;
+  font-family: var(--font-mono, monospace);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  transition: filter 0.3s ease;
+}
+
+.eco-product-card:hover .eco-price {
+  filter: drop-shadow(0 0 6px rgba(232, 114, 154, 0.45));
+}
+
+/* + Cart Button with Multi-Color Hover Effect */
+.eco-btn-cart {
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #f3f3f6;
+  font-size: 0.65rem;
+  font-weight: 600;
+  padding: 0.22rem 0.55rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  transition: all 0.25s ease;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+@media (min-width: 640px) {
+  .eco-btn-cart {
+    font-size: 0.72rem;
+    padding: 0.32rem 0.75rem;
+    gap: 0.35rem;
+  }
+}
+
+.eco-btn-cart:hover {
+  background: linear-gradient(135deg, #d4af37 0%, #e8729a 35%, #a78bfa 70%, #60a5fa 100%);
+  border-color: transparent;
+  color: #050507;
+  box-shadow: 0 4px 14px rgba(232, 114, 154, 0.4);
+  transform: translateY(-1px);
+}
+
+.eco-btn-cart:active {
+  transform: scale(0.95);
+}
+
+/* Splash: keep page hidden until the layout + splash are mounted */
+html.app-loading body > *:not(#app-splash-screen):not(script){visibility:hidden}
+html.app-loading,html.app-loading body{overflow:hidden}
