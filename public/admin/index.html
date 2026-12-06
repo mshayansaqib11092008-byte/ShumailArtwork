@@ -122,20 +122,45 @@
     <div><label class="lbl">Key Features <span class="normal-case text-gray-500">(one per line)</span></label><textarea id="f-features" rows="4" class="inp font-mono"></textarea></div>
     <label class="flex items-center gap-3 p-4 rounded-lg bg-white/5 text-xs cursor-pointer"><input id="f-custom" type="checkbox" class="w-4 h-4"> Mark as <strong>Bespoke / Customizable</strong> piece</label>
 
-    <div class="p-5 rounded-xl bg-[#0e0e14] border border-white/10 space-y-3">
-      <label class="lbl !mb-0">Product Picture</label>
-      <div class="flex items-center gap-4"><img id="f-img-preview" class="w-20 h-20 rounded-lg object-cover bg-black/40 border border-white/10" alt=""><div class="flex-1 space-y-2">
-        <input id="f-img-file" type="file" accept="image/*" class="text-xs text-gray-400 file:mr-3 file:py-2 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-white/10 file:text-white">
-        <input id="f-img" class="inp !py-2 !text-xs" placeholder="…or paste an image URL / path">
-      </div></div>
-      <p class="text-[11px] text-gray-500">Uploads up to ~5 MB. Large photos are shrunk automatically in your browser.</p>
+    <!-- MULTIPLE PICTURES MANAGER -->
+    <div class="p-5 rounded-xl bg-[#0e0e14] border border-white/10 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <label class="lbl !mb-0">Product Pictures (Multiple Supported)</label>
+          <p class="text-[11px] text-gray-500 mt-0.5">Select multiple photos at once or add more in batches. First picture is the cover image.</p>
+        </div>
+        <label class="px-3.5 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold cursor-pointer transition">
+          + Add Pictures
+          <input id="f-img-files" type="file" accept="image/*" multiple class="hidden">
+        </label>
+      </div>
+
+      <div id="f-gallery" class="grid grid-cols-3 sm:grid-cols-5 gap-3"></div>
+
+      <div class="flex gap-2">
+        <input id="f-img-url" class="inp !py-2 !text-xs flex-1" placeholder="Or paste an image URL / path and click Add URL">
+        <button type="button" id="f-img-add-url" class="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold shrink-0">Add URL</button>
+      </div>
     </div>
+
+    <!-- VIDEO MANAGER -->
     <div class="p-5 rounded-xl bg-[#0e0e14] border border-white/10 space-y-3">
-      <label class="lbl !mb-0 text-[#60a5fa]">Product Video (optional)</label>
-      <input id="f-vid-file" type="file" accept="video/mp4,video/webm" class="text-xs text-gray-400 file:mr-3 file:py-2 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-white/10 file:text-white">
-      <input id="f-vid" class="inp !py-2 !text-xs" placeholder="YouTube link or direct .mp4 URL (best for big videos)">
-      <p class="text-[11px] text-gray-500">Direct uploads are limited to ~5 MB on Netlify — for longer videos paste a YouTube link.</p>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <label class="lbl !mb-0 text-[#60a5fa]">Product Video (optional)</label>
+        <div class="flex items-center gap-2">
+          <label class="px-3.5 py-2 rounded-lg bg-[#60a5fa]/15 hover:bg-[#60a5fa]/25 text-[#60a5fa] border border-[#60a5fa]/30 text-xs font-semibold cursor-pointer transition">
+            + Upload Video
+            <input id="f-vid-file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v" class="hidden">
+          </label>
+          <button type="button" id="f-vid-clear" class="hidden px-3 py-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-semibold">Remove</button>
+        </div>
+      </div>
+      <div id="f-vid-status" class="hidden text-xs text-[#60a5fa] bg-[#60a5fa]/10 border border-[#60a5fa]/20 rounded-lg px-3 py-2"></div>
+      <video id="f-vid-preview" controls playsinline preload="metadata" class="hidden w-full max-h-56 rounded-lg bg-black border border-white/10"></video>
+      <input id="f-vid" class="inp !py-2 !text-xs" placeholder="Or paste a YouTube link or direct .mp4 URL">
+      <p class="text-[11px] text-gray-500">Supports .mp4, .webm, .mov uploads (automatically optimized for web playback) or YouTube links.</p>
     </div>
+
     <div class="flex justify-end gap-3 pt-4 border-t border-white/10">
       <button type="button" id="p-cancel" class="px-5 py-3 text-xs text-gray-400 hover:text-white">Cancel</button>
       <button id="p-save" class="px-8 py-3 rounded gold text-black font-semibold text-xs uppercase tracking-widest">Publish Product</button>
@@ -144,25 +169,46 @@
 </div>
 
 <script>
+// Clear any legacy broken localStorage cache from earlier iterations
+try { localStorage.removeItem('shizz_custom_products'); } catch (e) {}
+
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = (n) => 'Rs. ' + Math.round(Number(n)||0).toLocaleString('en-US');
-const media = (p) => !p ? '/assets/images/hero.png' : (/^(https?:)?\/\//.test(p) || p.startsWith('/')) ? p : '/' + p;
+const media = (p) => !p ? '/assets/images/hero.png' : (p.startsWith('data:') || p.startsWith('blob:') || /^(https?:)?\/\//.test(p) || p.startsWith('/')) ? p : '/' + p;
 const icons = () => window.lucide && lucide.createIcons();
+
+const DEFAULT_CATS = [
+  { id: 'resin-art', name: 'Resin Art' },
+  { id: 'scented-candles', name: 'Scented Candles' },
+  { id: 'vinyl-stickers', name: 'Vinyl Stickers' },
+  { id: 'jewelry', name: 'Jewelry' },
+  { id: 'creators-studio', name: "Creator's Studio" }
+];
+
 let token = sessionStorage.getItem('shizz_admin_token') || '';
-let products = [], cats = [], orders = [], editingId = null;
+let products = [], cats = [...DEFAULT_CATS], orders = [], editingId = null;
+let galleryItems = []; // [{ type: 'url', url }, { type: 'file', file, previewUrl }]
+let pendingVideoFile = null;
+let pendingVideoObjectUrl = null;
 
 async function api(path, opts = {}) {
   const headers = { ...(opts.headers || {}), Authorization: 'Bearer ' + token };
-  if (opts.body && !(opts.body instanceof FormData)) headers['Content-Type'] = 'application/json';
-  const res = await fetch(path, { ...opts, headers, body: opts.body && !(opts.body instanceof FormData) ? JSON.stringify(opts.body) : opts.body });
+  const isRaw = opts.body instanceof FormData || opts.body instanceof Blob || opts.body instanceof ArrayBuffer || ArrayBuffer.isView(opts.body);
+  if (opts.body && !isRaw && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+  const res = await fetch(path, { ...opts, headers, body: opts.body && !isRaw && typeof opts.body !== 'string' ? JSON.stringify(opts.body) : opts.body });
   if (res.status === 401) { logout(true); throw new Error('Session expired — please log in again.'); }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || 'Request failed (' + res.status + ')');
   return data;
 }
-function flash(msg) { const f = $('#flash'); f.textContent = msg; f.classList.remove('hidden'); clearTimeout(flash.t); flash.t = setTimeout(() => f.classList.add('hidden'), 4000); }
-function logout(expired) { token = ''; sessionStorage.removeItem('shizz_admin_token'); showLogin(expired ? 'Session expired. Please log in again.' : ''); }
+function flash(msg) { const f = $('#flash'); f.textContent = msg; f.classList.remove('hidden'); clearTimeout(flash.t); flash.t = setTimeout(() => f.classList.add('hidden'), 4500); }
+function logout(expired) {
+  closeForm();
+  token = '';
+  sessionStorage.removeItem('shizz_admin_token');
+  showLogin(expired ? 'Session expired. Please log in again.' : '');
+}
 
 /* ---------- login ---------- */
 function showLogin(msg) {
@@ -195,15 +241,26 @@ document.querySelectorAll('.tab').forEach(b => b.onclick = () => setTab(b.datase
 const kpi = (label, val, color = 'text-white') => `<div class="p-5 rounded-xl bg-[#121218] border border-white/5"><span class="text-[10px] uppercase tracking-wider text-gray-500 block mb-1">${label}</span><span class="text-2xl font-serif font-bold ${color}">${val}</span></div>`;
 
 async function loadProducts() {
-  const [p, c] = await Promise.all([fetch('/api/products', { cache: 'no-store' }).then(r => r.json()), fetch('/data/categories.json').then(r => r.json())]);
-  products = p; cats = c; renderProducts();
+  const [pRes, cRes] = await Promise.all([
+    fetch('/api/products', { cache: 'no-store' }).then(r => r.ok ? r.json() : []).catch(() => []),
+    fetch('/data/categories.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : DEFAULT_CATS).catch(() => DEFAULT_CATS),
+  ]);
+  products = Array.isArray(pRes) ? pRes : [];
+  cats = Array.isArray(cRes) && cRes.length ? cRes : [...DEFAULT_CATS];
+  renderProducts();
 }
+
 function renderProducts() {
   $('#p-kpis').innerHTML = kpi('Total Products', products.length) + kpi('Categories', cats.length, 'text-[#d4af37]') + kpi('With Videos', products.filter(p => p.video).length, 'text-[#60a5fa]') + kpi('Bespoke / Custom', products.filter(p => p.isCustom).length, 'text-[#e8729a]');
   const q = $('#p-search').value.toLowerCase();
-  $('#p-body').innerHTML = products.filter(p => (p.name + ' ' + p.categoryId).toLowerCase().includes(q)).map(p => `
+  $('#p-body').innerHTML = products.filter(p => (p.name + ' ' + p.categoryId).toLowerCase().includes(q)).map(p => {
+    const imgCount = Array.isArray(p.images) ? p.images.length : 1;
+    return `
     <tr class="hover:bg-white/[0.02]">
-      <td class="py-4 px-6"><img src="${esc(media(p.image))}" class="w-14 h-14 rounded-lg object-cover border border-white/10" onerror="this.src='/assets/images/hero.png'"></td>
+      <td class="py-4 px-6"><div class="relative w-14 h-14">
+        <img src="${esc(media(p.image))}" class="w-14 h-14 rounded-lg object-cover border border-white/10" onerror="this.src='/assets/images/hero.png'">
+        ${imgCount > 1 ? `<span class="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded bg-[#121218] border border-white/20 text-[9px] font-mono text-gray-200">+${imgCount - 1}</span>` : ''}
+      </div></td>
       <td class="py-4 px-6 max-w-xs"><a class="font-semibold text-white text-sm hover:text-[#d4af37]" target="_blank" href="/product.html?id=${encodeURIComponent(p.id)}">${esc(p.name)}</a>
         <div class="text-gray-400 truncate mt-0.5">${esc(p.tagline || '')}</div>
         ${p.isCustom ? '<span class="inline-block mt-1 text-[9px] uppercase px-1.5 py-0.5 rounded bg-[#e8729a]/20 text-[#e8729a]">Custom Order</span>' : ''}${p.video ? '<span class="inline-block mt-1 ml-1 text-[9px] uppercase px-1.5 py-0.5 rounded bg-[#60a5fa]/20 text-[#60a5fa]">Video</span>' : ''}</td>
@@ -212,7 +269,8 @@ function renderProducts() {
       <td class="py-4 px-6 text-right whitespace-nowrap">
         <button data-edit="${esc(p.id)}" class="px-3 py-1.5 rounded bg-[#d4af37]/10 border border-[#d4af37]/30 text-[#d4af37] hover:bg-[#d4af37] hover:text-black font-semibold">Edit</button>
         <button data-del="${esc(p.id)}" class="ml-2 px-3 py-1.5 rounded bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500 hover:text-white">Delete</button>
-      </td></tr>`).join('') || '<tr><td colspan="5" class="py-12 text-center text-gray-500">No products found.</td></tr>';
+      </td></tr>`;
+  }).join('') || '<tr><td colspan="5" class="py-12 text-center text-gray-500">No products found.</td></tr>';
 }
 $('#p-search').oninput = renderProducts;
 $('#p-body').addEventListener('click', async (e) => {
@@ -220,61 +278,303 @@ $('#p-body').addEventListener('click', async (e) => {
   if (ed) openForm(products.find(p => p.id === ed.dataset.edit));
   if (dl) {
     const p = products.find(x => x.id === dl.dataset.del);
-    if (!confirm(`Remove "${p.name}" from your store? This cannot be undone.`)) return;
-    try { await api('/api/products/' + encodeURIComponent(p.id), { method: 'DELETE' }); flash('Product was removed from the catalog.'); loadProducts(); } catch (er) { alert(er.message); }
+    if (!p || !confirm(`Remove "${p.name}" from your store? This cannot be undone.`)) return;
+    try {
+      await api('/api/products/' + encodeURIComponent(p.id), { method: 'DELETE' });
+      flash('Product was removed from the catalog.');
+      await loadProducts();
+    } catch (er) { alert(er.message); }
   }
 });
 
+/* ---------- gallery & video state in modal ---------- */
+function renderGallery() {
+  const box = $('#f-gallery');
+  if (!galleryItems.length) {
+    box.innerHTML = '<div class="col-span-full py-6 text-center text-xs text-gray-500 border border-dashed border-white/10 rounded-lg">No pictures selected yet — click "+ Add Pictures" above.</div>';
+    return;
+  }
+  box.innerHTML = galleryItems.map((item, idx) => {
+    const src = item.type === 'file' ? item.previewUrl : media(item.url);
+    return `
+      <div class="relative group aspect-square rounded-lg overflow-hidden bg-black/40 border ${idx === 0 ? 'border-[#d4af37]' : 'border-white/10'}">
+        <img src="${esc(src)}" class="w-full h-full object-cover" onerror="this.src='/assets/images/hero.png'">
+        ${idx === 0 ? '<span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-[#d4af37] text-black text-[9px] font-bold uppercase">Main</span>' : `<button type="button" data-gmain="${idx}" class="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/75 hover:bg-[#d4af37] hover:text-black text-[9px] text-white uppercase opacity-0 group-hover:opacity-100 transition">Set Main</button>`}
+        <button type="button" data-gdel="${idx}" class="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-black/75 hover:bg-red-500 text-white text-xs leading-none flex items-center justify-center">&times;</button>
+      </div>`;
+  }).join('');
+}
+
+$('#f-gallery').addEventListener('click', (e) => {
+  const del = e.target.closest('[data-gdel]');
+  if (del) {
+    const idx = Number(del.dataset.gdel);
+    const removed = galleryItems.splice(idx, 1)[0];
+    if (removed && removed.previewUrl) URL.revokeObjectURL(removed.previewUrl);
+    renderGallery();
+    return;
+  }
+  const main = e.target.closest('[data-gmain]');
+  if (main) {
+    const idx = Number(main.dataset.gmain);
+    const [picked] = galleryItems.splice(idx, 1);
+    galleryItems.unshift(picked);
+    renderGallery();
+  }
+});
+
+$('#f-img-files').addEventListener('change', (e) => {
+  const files = Array.from(e.target.files || []);
+  for (const file of files) {
+    galleryItems.push({ type: 'file', file, previewUrl: URL.createObjectURL(file) });
+  }
+  e.target.value = '';
+  renderGallery();
+});
+
+function addImageUrlFromInput() {
+  const val = $('#f-img-url').value.trim();
+  if (!val) return;
+  galleryItems.push({ type: 'url', url: val });
+  $('#f-img-url').value = '';
+  renderGallery();
+}
+$('#f-img-add-url').onclick = addImageUrlFromInput;
+$('#f-img-url').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); addImageUrlFromInput(); }
+});
+
+function revokePendingVideoUrl() {
+  if (pendingVideoObjectUrl) {
+    URL.revokeObjectURL(pendingVideoObjectUrl);
+    pendingVideoObjectUrl = null;
+  }
+}
+
+function updateVideoUI() {
+  const st = $('#f-vid-status'), clr = $('#f-vid-clear'), prev = $('#f-vid-preview'), val = $('#f-vid').value.trim();
+  revokePendingVideoUrl();
+  if (pendingVideoFile) {
+    const mb = (pendingVideoFile.size / (1024 * 1024)).toFixed(1);
+    st.textContent = `Selected video ready to publish: ${pendingVideoFile.name} (${mb} MB)`;
+    st.classList.remove('hidden');
+    clr.classList.remove('hidden');
+    pendingVideoObjectUrl = URL.createObjectURL(pendingVideoFile);
+    prev.src = pendingVideoObjectUrl;
+    prev.classList.remove('hidden');
+  } else if (val) {
+    st.textContent = `Current video: ${val}`;
+    st.classList.remove('hidden');
+    clr.classList.remove('hidden');
+    const isYt = /youtube\.com|youtu\.be/i.test(val);
+    if (!isYt) {
+      prev.src = media(val);
+      prev.classList.remove('hidden');
+    } else {
+      prev.pause();
+      prev.removeAttribute('src');
+      prev.classList.add('hidden');
+    }
+  } else {
+    st.classList.add('hidden');
+    clr.classList.add('hidden');
+    prev.pause();
+    prev.removeAttribute('src');
+    prev.classList.add('hidden');
+  }
+}
+
+$('#f-vid-file').addEventListener('change', (e) => {
+  const f = e.target.files && e.target.files[0];
+  if (f) {
+    pendingVideoFile = f;
+    updateVideoUI();
+  }
+  e.target.value = '';
+});
+$('#f-vid').addEventListener('input', () => {
+  if ($('#f-vid').value.trim()) pendingVideoFile = null;
+  updateVideoUI();
+});
+$('#f-vid-clear').onclick = () => {
+  pendingVideoFile = null;
+  $('#f-vid').value = '';
+  $('#f-vid-file').value = '';
+  updateVideoUI();
+};
+
+function clearGalleryObjectUrls() {
+  for (const item of galleryItems) {
+    if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+  }
+  galleryItems = [];
+}
+
 function openForm(p) {
+  clearGalleryObjectUrls();
+  revokePendingVideoUrl();
+  pendingVideoFile = null;
   editingId = p ? p.id : null;
   $('#p-title').textContent = p ? 'Edit Product' : 'Add New Product';
   $('#p-save').textContent = p ? 'Save Changes' : 'Publish Product';
+  if (!cats || cats.length === 0) cats = [...DEFAULT_CATS];
   $('#f-cat').innerHTML = '<option value="">Select category</option>' + cats.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
-  $('#f-name').value = p?.name || ''; $('#f-cat').value = p?.categoryId || ''; $('#f-price').value = p?.price || '';
-  $('#f-tagline').value = p?.tagline || ''; $('#f-desc').value = p?.description || '';
-  $('#f-features').value = (p?.features || []).join('\n'); $('#f-custom').checked = !!p?.isCustom;
-  $('#f-img').value = p?.image || ''; $('#f-vid').value = p?.video || '';
-  $('#f-img-file').value = ''; $('#f-vid-file').value = '';
-  $('#f-img-preview').src = media(p?.image);
-  $('#p-error').classList.add('hidden'); $('#p-modal').classList.remove('hidden'); document.body.style.overflow = 'hidden';
+  $('#f-name').value = p?.name || '';
+  $('#f-cat').value = p?.categoryId || '';
+  $('#f-price').value = p?.price || '';
+  $('#f-tagline').value = p?.tagline || '';
+  $('#f-desc').value = p?.description || '';
+  $('#f-features').value = (p?.features || []).join('\n');
+  $('#f-custom').checked = !!p?.isCustom;
+  $('#f-img-url').value = '';
+  $('#f-img-files').value = '';
+  $('#f-vid').value = p?.video || '';
+  $('#f-vid-file').value = '';
+
+  const initialImgs = p
+    ? Array.from(new Set([p.image, ...(Array.isArray(p.images) ? p.images : [])].filter(Boolean)))
+    : [];
+  galleryItems = initialImgs.map(url => ({ type: 'url', url }));
+
+  renderGallery();
+  updateVideoUI();
+  $('#p-error').classList.add('hidden');
+  $('#p-modal').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
 }
-const closeForm = () => { $('#p-modal').classList.add('hidden'); document.body.style.overflow = ''; };
+
+function closeForm() {
+  clearGalleryObjectUrls();
+  revokePendingVideoUrl();
+  const prev = $('#f-vid-preview');
+  if (prev) { prev.pause(); prev.removeAttribute('src'); prev.classList.add('hidden'); }
+  pendingVideoFile = null;
+  $('#p-modal').classList.add('hidden');
+  document.body.style.overflow = '';
+}
 $('#add-product').onclick = () => openForm(null);
 $('#p-close').onclick = $('#p-cancel').onclick = closeForm;
-$('#f-img').oninput = () => $('#f-img-preview').src = media($('#f-img').value);
-$('#f-img-file').onchange = (e) => { const f = e.target.files[0]; if (f) $('#f-img-preview').src = URL.createObjectURL(f); };
 
-/* shrink big photos in the browser so they fit the 6 MB function limit */
+/* ---------- browser image optimization + chunked upload ---------- */
 async function shrinkImage(file, maxDim = 1600, quality = 0.85) {
   if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 400 * 1024) return file;
-  const bmp = await createImageBitmap(file);
-  const scale = Math.min(1, maxDim / Math.max(bmp.width, bmp.height));
-  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
-  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-  const type = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
-  const blob = await new Promise(r => c.toBlob(r, type, quality));
-  return blob && blob.size < file.size ? new File([blob], file.name.replace(/\.\w+$/, type === 'image/png' ? '.png' : '.jpg'), { type }) : file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, maxDim / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * scale);
+    c.height = Math.round(bmp.height * scale);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const type = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+    const blob = await new Promise(r => c.toBlob(r, type, quality));
+    return blob && blob.size < file.size
+      ? new File([blob], file.name.replace(/\.\w+$/, type === 'image/png' ? '.png' : '.jpg'), { type })
+      : file;
+  } catch (e) {
+    return file;
+  }
 }
-async function upload(file) {
-  const fd = new FormData(); fd.append('file', file);
-  return (await api('/api/upload', { method: 'POST', body: fd })).url;
+
+async function uploadMediaFile(file, onProgress) {
+  const CHUNK_THRESHOLD = 4 * 1024 * 1024; // 4 MB
+  if (file.size <= CHUNK_THRESHOLD) {
+    const fd = new FormData();
+    fd.append('file', file);
+    const res = await api('/api/upload', { method: 'POST', body: fd });
+    return res.url;
+  }
+  // Chunked upload for large videos (never hits proxy 413 limits)
+  const { uploadId } = await api('/api/upload/init', {
+    method: 'POST',
+    body: { filename: file.name, size: file.size },
+  });
+  const totalChunks = Math.ceil(file.size / CHUNK_THRESHOLD);
+  for (let i = 0; i < totalChunks; i++) {
+    const start = i * CHUNK_THRESHOLD;
+    const chunk = file.slice(start, Math.min(file.size, start + CHUNK_THRESHOLD));
+    await api('/api/upload/chunk/' + encodeURIComponent(uploadId), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: chunk,
+    });
+    if (onProgress) onProgress(Math.round(((i + 1) / totalChunks) * 100));
+  }
+  const done = await api('/api/upload/finish/' + encodeURIComponent(uploadId), { method: 'POST' });
+  return done.url;
 }
 
 $('#p-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
-  const btn = $('#p-save'), err = $('#p-error'); err.classList.add('hidden');
-  btn.disabled = true; const label = btn.textContent; btn.textContent = 'Saving…';
+  const btn = $('#p-save'), err = $('#p-error');
+  err.classList.add('hidden');
+  btn.disabled = true;
+  const label = btn.textContent;
+  btn.textContent = 'Saving…';
+
   try {
-    let image = $('#f-img').value.trim(), video = $('#f-vid').value.trim();
-    const imgFile = $('#f-img-file').files[0], vidFile = $('#f-vid-file').files[0];
-    if (imgFile) { btn.textContent = 'Uploading picture…'; image = await upload(await shrinkImage(imgFile)); }
-    if (vidFile) { btn.textContent = 'Uploading video…'; video = await upload(vidFile); }
-    const body = { name: $('#f-name').value, categoryId: $('#f-cat').value, price: $('#f-price').value, tagline: $('#f-tagline').value,
-      description: $('#f-desc').value, features: $('#f-features').value, isCustom: $('#f-custom').checked, image, video };
-    await api(editingId ? '/api/products/' + encodeURIComponent(editingId) : '/api/products', { method: editingId ? 'PUT' : 'POST', body });
-    closeForm(); flash(editingId ? 'Product updated successfully.' : 'New product successfully added to your store!'); loadProducts();
-  } catch (e) { err.textContent = e.message; err.classList.remove('hidden'); }
-  finally { btn.disabled = false; btn.textContent = label; }
+    // Capture any un-added URL typed into the URL box
+    const leftoverUrl = $('#f-img-url').value.trim();
+    if (leftoverUrl) {
+      galleryItems.push({ type: 'url', url: leftoverUrl });
+      $('#f-img-url').value = '';
+    }
+
+    // 1. Upload any pending picture files
+    const finalUrls = [];
+    const fileItems = galleryItems.filter(x => x.type === 'file');
+    let uploadedCount = 0;
+    for (const item of galleryItems) {
+      if (item.type === 'url') {
+        finalUrls.push(item.url);
+      } else {
+        uploadedCount++;
+        btn.textContent = `Uploading picture ${uploadedCount} of ${fileItems.length}…`;
+        const optimized = await shrinkImage(item.file);
+        const url = await uploadMediaFile(optimized);
+        finalUrls.push(url);
+      }
+    }
+
+    // 2. Upload pending video file if chosen
+    let video = $('#f-vid').value.trim();
+    if (pendingVideoFile) {
+      btn.textContent = 'Uploading video…';
+      video = await uploadMediaFile(pendingVideoFile, (pct) => {
+        btn.textContent = `Uploading video (${pct}%)…`;
+      });
+    }
+
+    // 3. Save product to server
+    btn.textContent = 'Publishing…';
+    const body = {
+      name: $('#f-name').value.trim(),
+      categoryId: $('#f-cat').value,
+      price: Number($('#f-price').value) || 0,
+      tagline: $('#f-tagline').value.trim(),
+      description: $('#f-desc').value.trim(),
+      features: $('#f-features').value.split('\n').map(s => s.trim()).filter(Boolean),
+      isCustom: $('#f-custom').checked,
+      image: finalUrls[0] || '/assets/images/hero.png',
+      images: finalUrls.length ? finalUrls : ['/assets/images/hero.png'],
+      video,
+    };
+
+    const wasEditing = !!editingId;
+    await api(wasEditing ? '/api/products/' + encodeURIComponent(editingId) : '/api/products', {
+      method: wasEditing ? 'PUT' : 'POST',
+      body,
+    });
+
+    closeForm();
+    flash(wasEditing ? 'Product updated successfully.' : 'New product published to your store!');
+    await loadProducts();
+  } catch (e) {
+    err.textContent = e.message || 'Failed to save product.';
+    err.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
 });
 
 /* ---------- orders ---------- */

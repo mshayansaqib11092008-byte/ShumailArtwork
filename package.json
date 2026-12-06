@@ -4,7 +4,14 @@
   "private": true,
   "description": "Shumail's Shizz Bliss Studio — static storefront + Netlify Functions admin",
   "type": "module",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --check server.js",
+    "lint": "node --check server.js"
+  },
   "dependencies": {
-    "@netlify/blobs": "^8.1.0"
+    "express": "^5.3.0",
+    "multer": "^2.5.0"
   }
 }

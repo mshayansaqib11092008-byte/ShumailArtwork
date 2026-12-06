@@ -21,9 +21,9 @@
     "accentColor": "#60a5fa"
   },
   {
-    "id": "textured-art",
-    "name": "Textured Art",
-    "description": "Tactile masterpieces blending traditional heritage with dimensional modernity.",
+    "id": "jewelry",
+    "name": "Jewelry",
+    "description": "Handcrafted artisanal jewelry featuring resin accents, gold leaf, and precious details.",
     "image": "assets/images/peacock.png",
     "accentColor": "#a78bfa"
   },

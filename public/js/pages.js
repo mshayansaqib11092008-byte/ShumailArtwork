@@ -7,7 +7,7 @@
     'resin-art': { color: '#e8729a', glow: 'rgba(232,114,154,0.25)' },
     'scented-candles': { color: '#fbbf24', glow: 'rgba(251,191,36,0.20)' },
     'vinyl-stickers': { color: '#60a5fa', glow: 'rgba(96,165,250,0.20)' },
-    'textured-art': { color: '#a78bfa', glow: 'rgba(167,139,250,0.22)' },
+    'jewelry': { color: '#a78bfa', glow: 'rgba(167,139,250,0.22)' },
     'creators-studio': { color: '#34d399', glow: 'rgba(52,211,153,0.18)' },
   };
   const DEFAULT_ACCENT = { color: '#d4af37', glow: 'rgba(212,175,55,0.2)' };
@@ -140,7 +140,7 @@
 
   /* ---------- Product detail ---------- */
   function youtubeId(url) {
-    const m = String(url).match(/(?:youtube(?:-nocookie)?\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/ ]{11})/i);
+    const m = String(url).match(/(?:youtube(?:-nocookie)?\.com\/(?:shorts\/|[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/ ]{11})/i);
     return m ? m[1] : '';
   }
 
@@ -159,10 +159,12 @@
     let videoHTML = '';
     if (hasVideo) {
       const yt = /youtube\.com|youtu\.be/.test(p.video) ? youtubeId(p.video) : '';
-      videoHTML = `<div id="video-wrapper" class="hidden w-full h-full bg-black flex items-center justify-center">` + (yt
-        ? `<iframe class="w-full h-full" src="https://www.youtube.com/embed/${esc(yt)}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`
-        : `<video id="product-video-element" controls class="w-full h-full object-contain"><source src="${esc(mediaUrl(p.video))}" type="video/mp4"></video>`) + `</div>`;
+      videoHTML = `<div id="video-wrapper" class="hidden w-full h-full flex flex-col items-center justify-center relative" style="background:#000">` + (yt
+        ? `<iframe class="w-full h-full" src="https://www.youtube.com/embed/${esc(yt)}?rel=0" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`
+        : `<video id="product-video-element" src="${esc(mediaUrl(p.video))}" controls playsinline preload="metadata" style="width:100%;height:100%;object-fit:contain;background:#000"></video><div id="video-error-msg" class="hidden absolute inset-x-4 bottom-14 bg-black/85 border border-white/15 rounded-lg p-3 text-center text-xs text-gray-200">Unable to play this video in your browser. <a href="${esc(mediaUrl(p.video))}" target="_blank" rel="noopener" class="text-primary underline ml-1">Open video directly</a></div>`) + `</div>`;
     }
+
+    const playOverlay = hasVideo ? `<button type="button" id="watch-video-pill" class="absolute bottom-4 right-4 z-10 flex items-center gap-2 px-3.5 py-2 rounded-full text-xs uppercase tracking-wider font-semibold text-white border border-white/20 backdrop-blur-md transition-transform hover:scale-105" style="background:rgba(10,10,14,0.78)"><i data-lucide="play-circle" class="w-4 h-4 text-primary"></i><span>Watch Video</span></button>` : '';
 
     const thumbs = (images.length > 1 || hasVideo) ? `
       <div class="grid grid-cols-4 gap-4">
@@ -192,6 +194,7 @@
     <div class="space-y-6">
       <div class="aspect-[4/5] bg-muted overflow-hidden relative" id="main-viewport">
         <img id="main-product-img" src="${esc(mediaUrl(p.image))}" alt="${esc(p.name)}" class="w-full h-full object-cover animate-in fade-in duration-500" onerror="${HERO_ERR}">
+        ${playOverlay}
         ${videoHTML}
       </div>
       ${thumbs}
@@ -224,12 +227,45 @@
       setTimeout(() => { addBtn.innerHTML = '<span>Bring Art Home</span>'; addBtn.style.background = 'linear-gradient(135deg,#d4af37,#e8729a,#a78bfa)'; }, 2000);
     });
 
+    const vidEl = $('product-video-element');
+    if (vidEl) {
+      vidEl.addEventListener('error', () => {
+        const errBox = $('video-error-msg');
+        if (errBox) errBox.classList.remove('hidden');
+      });
+    }
+
+    const switchToVideo = () => {
+      const img = $('main-product-img'), vw = $('video-wrapper'), vid = $('product-video-element'), overlay = $('watch-video-pill');
+      document.querySelectorAll('.thumb-btn').forEach((b) => {
+        const isVid = b.dataset.media === 'video';
+        b.classList.toggle('border-primary', isVid);
+        b.classList.toggle('border-transparent', !isVid);
+      });
+      if (img) img.classList.add('hidden');
+      if (overlay) overlay.classList.add('hidden');
+      if (vw) vw.classList.remove('hidden');
+      if (vid) {
+        if (vid.readyState === 0) vid.load();
+        vid.play().catch(() => {});
+      }
+    };
+
+    const watchPill = $('watch-video-pill');
+    if (watchPill) watchPill.addEventListener('click', switchToVideo);
+
     document.querySelectorAll('.thumb-btn').forEach((btn) => btn.addEventListener('click', () => {
-      const img = $('main-product-img'), vw = $('video-wrapper'), vid = $('product-video-element');
+      if (btn.dataset.media === 'video') {
+        switchToVideo();
+        return;
+      }
+      const img = $('main-product-img'), vw = $('video-wrapper'), vid = $('product-video-element'), overlay = $('watch-video-pill');
       document.querySelectorAll('.thumb-btn').forEach((b) => { b.classList.remove('border-primary'); b.classList.add('border-transparent'); });
       btn.classList.add('border-primary'); btn.classList.remove('border-transparent');
-      if (btn.dataset.media === 'video') { img.classList.add('hidden'); if (vw) vw.classList.remove('hidden'); }
-      else { if (vid) vid.pause(); if (vw) vw.classList.add('hidden'); img.classList.remove('hidden'); img.src = btn.dataset.src; }
+      if (vid) vid.pause();
+      if (vw) vw.classList.add('hidden');
+      if (img) { img.classList.remove('hidden'); img.src = btn.dataset.src; }
+      if (overlay) overlay.classList.remove('hidden');
     }));
     icons();
   }

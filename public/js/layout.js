@@ -9,7 +9,7 @@
   const formatPrice = (n) => 'Rs. ' + Math.round(Number(n) || 0).toLocaleString('en-US');
   const mediaUrl = (p) => {
     if (!p) return '/assets/images/hero.png';
-    if (/^(https?:)?\/\//i.test(p) || p.startsWith('/')) return p;
+    if (p.startsWith('data:') || /^(https?:)?\/\//i.test(p) || p.startsWith('/')) return p;
     return '/' + p.replace(/^\/+/, '');
   };
 
@@ -26,7 +26,8 @@
       throw e;
     }
   }
-  // Live data comes from the Netlify Function (editable via /admin). Falls back to the bundled JSON files.
+  // Live data comes from the server API (editable via /admin). Falls back to the bundled JSON files.
+  try { localStorage.removeItem('shizz_custom_products'); } catch (e) {}
   const getProducts = () => getJSON('/api/products', '/data/products.json');
   const getCategories = () => getJSON('/data/categories.json');
 
@@ -381,7 +382,7 @@
                     <li><a href="/collection.html?id=resin-art" class="text-muted-foreground hover:text-primary transition-colors text-sm uppercase tracking-wider">Resin Art</a></li>
                     <li><a href="/collection.html?id=scented-candles" class="text-muted-foreground hover:text-primary transition-colors text-sm uppercase tracking-wider">Scented Candles</a></li>
                     <li><a href="/collection.html?id=vinyl-stickers" class="text-muted-foreground hover:text-primary transition-colors text-sm uppercase tracking-wider">Vinyl Stickers</a></li>
-                    <li><a href="/collection.html?id=textured-art" class="text-muted-foreground hover:text-primary transition-colors text-sm uppercase tracking-wider">Textured Art</a></li>
+                    <li><a href="/collection.html?id=jewelry" class="text-muted-foreground hover:text-primary transition-colors text-sm uppercase tracking-wider">Jewelry</a></li>
                 </ul>
             </div>
 

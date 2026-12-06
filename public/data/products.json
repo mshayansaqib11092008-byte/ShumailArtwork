@@ -297,62 +297,62 @@
         "isCustom": false
     },
     {
-        "id": "peacock-panel",
-        "categoryId": "textured-art",
-        "name": "Peacock Bead-Work Panel",
-        "tagline": "Where Pakistan's heritage shines in every bead",
-        "description": "A breathtaking, dimensional masterpiece that pays homage to traditional Pakistani craftsmanship. Thousands of beads and crystals in rich emerald, sapphire, and gold are meticulously hand-applied to create the majestic form of a peacock, resulting in an artwork that shimmers and shifts with the light.",
-        "price": 35000,
+        "id": "royal-pendant",
+        "categoryId": "jewelry",
+        "name": "Royal Resin & Gold Pendant Necklace",
+        "tagline": "Elegance suspended around your neck",
+        "description": "An exquisite handcrafted pendant featuring deep midnight blue resin infused with genuine gold leaf, encased in a polished gold-plated bezel. Comes with a delicate matching chain, making it a timeless statement of artisan luxury.",
+        "price": 4500,
         "image": "assets/images/peacock.png",
         "images": [
             "assets/images/peacock.png"
         ],
         "video": "",
         "features": [
-            "Hand-applied beadwork and crystals",
-            "Premium velvet backing",
-            "Custom framing available",
-            "Certificate of Authenticity"
+            "Hand-poured resin with gold leaf",
+            "18k gold-plated brass setting",
+            "Adjustable chain length",
+            "Luxury gift box included"
         ],
         "isCustom": false
     },
     {
-        "id": "floral-canvas",
-        "categoryId": "textured-art",
-        "name": "Floral Dimensional Canvas",
-        "tagline": "Touch the story of nature's most intimate moments",
-        "description": "A heavily textured 3D art piece featuring sculptured petals emerging from a deep charcoal background. This monochromatic and gold-accented canvas invites touch and casts dynamic shadows, making it a living piece of art that changes throughout the day.",
-        "price": 25000,
+        "id": "filigree-ring-set",
+        "categoryId": "jewelry",
+        "name": "Handcrafted Filigree Ring & Earring Set",
+        "tagline": "Intricate craftsmanship for unforgettable moments",
+        "description": "A stunning matching set featuring delicate filigree metalwork combined with iridescent resin cabochons. Each piece is meticulously crafted by hand to catch the light from every angle.",
+        "price": 6500,
         "image": "assets/images/peacock.png",
         "images": [
             "assets/images/peacock.png"
         ],
         "video": "",
         "features": [
-            "Sculptural impasto technique",
-            "Metallic gold leaf accents",
-            "Gallery-wrapped canvas",
-            "Ready to hang"
+            "Handcrafted filigree detailing",
+            "Iridescent resin cabochons",
+            "Hypoallergenic tarnish-resistant finish",
+            "Includes ring and matching earrings"
         ],
         "isCustom": false
     },
     {
-        "id": "geometric-frame",
-        "categoryId": "textured-art",
-        "name": "Geometric Crystalline Frame",
-        "tagline": "Precision and sparkle, married in three dimensions",
-        "description": "An intricate fusion of rigid geometry and organic sparkle. This textured frame uses faceted crystals and raised beadwork to create a mesmerizing border for mirrors or central artworks. It is an architectural jewel for your wall.",
-        "price": 28000,
+        "id": "celestial-bracelet",
+        "categoryId": "jewelry",
+        "name": "Celestial Resin Statement Bracelet",
+        "tagline": "A galaxy of stars upon your wrist",
+        "description": "A bold yet elegant cuff bracelet featuring swirling cosmic resin patterns embedded with metallic flakes. Designed to be a conversation starter and a testament to rare artisan skill.",
+        "price": 3800,
         "image": "assets/images/peacock.png",
         "images": [
             "assets/images/peacock.png"
         ],
         "video": "",
         "features": [
-            "Architectural 3D design",
-            "Precision-cut glass crystals",
-            "Satin black wood frame",
-            "Museum-quality presentation"
+            "Wide statement cuff design",
+            "Deep multi-layered resin swirl",
+            "Comfortable lightweight fit",
+            "Polished gold-tone trim"
         ],
         "isCustom": false
     }
