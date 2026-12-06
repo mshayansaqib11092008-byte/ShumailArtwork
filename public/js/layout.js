@@ -105,10 +105,10 @@
                 <!-- Logo Container with Rainbow Border Ring -->
                 <div class="splash-logo-anim relative z-10 shrink-0 rounded-full p-[2.5px] shadow-[0_0_40px_rgba(212,175,55,0.4)]"
                      style="background: linear-gradient(135deg, #d4af37, #e8729a, #a78bfa, #60a5fa, #34d399, #d4af37)">
-                    <div class="w-20 h-20 md:w-24 md:h-24 rounded-full overflow-hidden bg-black p-0.5">
-                        <img src="/assets/images/WhatsApp_Image_2026-04-19_at_6.43.48_PM_(1)_1776668685304.jpeg"
-                             alt="Shumail's Shizz Bliss Logo"
-                             class="w-full h-full object-cover rounded-full"
+                    <div class="w-24 h-24 md:w-28 md:h-28 rounded-full overflow-hidden bg-[#0c0c14]">
+                        <img src="/assets/aistudio/image_d5bf9ebd.png"
+                             alt="Shumail's Studio Logo"
+                             class="w-full h-full object-cover rounded-full scale-[1.12]"
                              onerror="this.src='/assets/images/hero.png'">
                     </div>
                 </div>
@@ -119,10 +119,10 @@
                 Welcome to
             </span>
             <h1 class="font-serif text-2xl md:text-4xl tracking-wide font-semibold mb-2 leading-tight">
-                <span class="splash-rainbow-text">Shumail Resin and Artwork</span>
+                <span class="splash-rainbow-text">Shumail's Studio</span>
             </h1>
             <p class="text-[11px] text-gray-400 font-light tracking-widest uppercase mb-8">
-                Luxury Handcrafted Essentials
+                Premium Handcrafted Essentials
             </p>
 
             <!-- YouTube / App Style Rainbow Loading Bar -->
@@ -141,18 +141,18 @@
             
             <!-- Logo + Brand Name -->
             <a href="/" class="flex items-center gap-3 z-50 group">
-                <div class="shrink-0 rounded-full p-[2.5px] transition-all duration-300"
+                <div class="shrink-0 rounded-full p-[2px] transition-all duration-300 group-hover:scale-105 shadow-[0_0_16px_rgba(212,175,55,0.25)]"
                      style="background: linear-gradient(135deg, #d4af37, #e8729a, #a78bfa, #60a5fa, #34d399, #d4af37)">
                     <div class="w-11 h-11 rounded-full overflow-hidden bg-[#0c0c14]">
-                        <img src="/assets/images/WhatsApp_Image_2026-04-19_at_6.43.48_PM_(1)_1776668685304.jpeg"
-                             alt="Shumail's Shizz Bliss Studio Logo"
-                             class="w-full h-full object-cover"
+                        <img src="/assets/aistudio/image_d5bf9ebd.png"
+                             alt="Shumail's Studio Logo"
+                             class="w-full h-full object-cover scale-[1.12]"
                              onerror="this.src='/assets/images/hero.png'">
                     </div>
                 </div>
                 <div class="flex flex-col leading-tight">
                     <span class="font-serif text-sm md:text-base tracking-widest text-primary font-semibold uppercase">
-                        Shumail's Shizz Bliss
+                        Shumail's Studio
                     </span>
                     <span class="text-[9px] md:text-[10px] tracking-[0.25em] text-muted-foreground uppercase font-light">
                         Premium Handcrafted Essentials
@@ -261,12 +261,12 @@
         <!-- Drawer Header -->
         <div class="flex items-center justify-between px-6 py-5 border-b border-white/10 shrink-0">
             <div class="flex items-center gap-3">
-                <div class="w-8 h-8 rounded-full p-[1.5px]" style="background: linear-gradient(135deg, #d4af37, #e8729a, #60a5fa)">
-                    <div class="w-full h-full rounded-full overflow-hidden bg-black">
-                        <img src="/assets/images/WhatsApp_Image_2026-04-19_at_6.43.48_PM_(1)_1776668685304.jpeg" alt="" class="w-full h-full object-cover">
+                <div class="w-9 h-9 rounded-full p-[1.5px]" style="background: linear-gradient(135deg, #d4af37, #e8729a, #60a5fa)">
+                    <div class="w-full h-full rounded-full overflow-hidden bg-[#0c0c14]">
+                        <img src="/assets/aistudio/image_d5bf9ebd.png" alt="Shumail's Studio" class="w-full h-full object-cover scale-[1.12]">
                     </div>
                 </div>
-                <h2 class="font-serif text-lg tracking-wide text-white">Menu & Studio</h2>
+                <h2 class="font-serif text-lg tracking-wide text-white">Shumail's Studio</h2>
             </div>
             <button type="button" id="mobile-menu-close-btn" onclick="closeMobileMenu()" class="text-gray-400 hover:text-white transition-colors p-2 -mr-2" aria-label="Close menu">
                 <i data-lucide="x" class="w-6 h-6"></i>
@@ -350,15 +350,15 @@
             
             <div class="md:col-span-2">
                 <a href="/" class="flex items-center gap-4 mb-6 group w-fit">
-                    <div class="w-16 h-16 rounded-full overflow-hidden border-2 border-primary/60 group-hover:border-primary transition-colors shrink-0">
-                        <img src="/assets/images/WhatsApp_Image_2026-04-19_at_6.43.48_PM_1776668676095.jpeg" 
-                             alt="Shumail's Shizz Bliss Studio" 
-                             class="w-full h-full object-cover"
+                    <div class="w-16 h-16 rounded-full overflow-hidden border-2 border-primary/60 group-hover:border-primary transition-colors shrink-0 bg-[#0c0c14]">
+                        <img src="/assets/aistudio/image_d5bf9ebd.png" 
+                             alt="Shumail's Studio" 
+                             class="w-full h-full object-cover scale-[1.12]"
                              onerror="this.src='/assets/images/hero.png'">
                     </div>
                     <div class="flex flex-col">
                         <span class="font-serif text-lg tracking-widest text-primary font-semibold uppercase leading-tight">
-                            Shumail's Shizz Bliss Studio
+                            Shumail's Studio
                         </span>
                         <span class="text-[10px] tracking-[0.2em] text-muted-foreground uppercase font-light mt-0.5">
                             Premium Handcrafted Essentials
@@ -369,7 +369,7 @@
                     Curating soul-stirring art and sensory experiences that transform everyday spaces into galleries of elegance. Based in Karachi, Pakistan — serving the world.
                 </p>
                 <p class="text-xs text-muted-foreground/60 uppercase tracking-widest font-mono">
-                    Scented Candles &nbsp;|&nbsp; Resin Art &nbsp;|&nbsp; Vinyl Stickers
+                    Scented Candles &nbsp;|&nbsp; Resin Art &nbsp;|&nbsp; Vinyl Stickers &nbsp;|&nbsp; Jewelry
                 </p>
                 <p class="text-xs text-muted-foreground/50 uppercase tracking-widest font-mono mt-2">
                     Global Shipping • Art without borders
@@ -400,7 +400,7 @@
 
         <div class="container mx-auto px-6 md:px-12 mt-16 pt-8 border-t border-border/20 flex flex-col md:flex-row items-center justify-between">
             <p class="text-xs text-muted-foreground/60 tracking-wider">
-                © ${new Date().getFullYear()} Shumail's Shizz Bliss Studio. All rights reserved.
+                © ${new Date().getFullYear()} Shumail's Studio. All rights reserved.
             </p>
             <p class="text-xs text-muted-foreground/60 tracking-wider mt-4 md:mt-0">
                 Crafted with reverence in Karachi, Pakistan.

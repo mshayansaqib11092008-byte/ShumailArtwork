@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
-<title>Admin | Shizz Bliss Studio</title>
-<link rel="icon" href="/favicon.ico">
+<title>Admin | Shumail's Studio</title>
+<link rel="icon" type="image/png" href="/assets/aistudio/image_d5bf9ebd.png">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script>tailwind.config={theme:{extend:{fontFamily:{serif:['Playfair Display','serif'],sans:['Plus Jakarta Sans','sans-serif']}}}}</script>
@@ -23,9 +23,13 @@
 <div id="login-view" class="hidden min-h-screen flex items-center justify-center p-6">
   <form id="login-form" class="w-full max-w-md bg-[#121218] border border-white/10 rounded-2xl p-8 space-y-6 shadow-2xl">
     <div class="text-center space-y-3">
-      <div class="w-16 h-16 rounded-full bg-white/5 border border-[#d4af37]/30 mx-auto flex items-center justify-center text-[#d4af37]"><i data-lucide="lock" class="w-7 h-7"></i></div>
+      <div class="w-20 h-20 rounded-full p-[2px] mx-auto shadow-[0_0_25px_rgba(212,175,55,0.3)]" style="background:linear-gradient(135deg,#d4af37,#e8729a,#a78bfa)">
+        <div class="w-full h-full rounded-full overflow-hidden bg-[#0c0c14]">
+          <img src="/assets/aistudio/image_d5bf9ebd.png" alt="Shumail's Studio Logo" class="w-full h-full object-cover scale-[1.12]">
+        </div>
+      </div>
       <h1 class="text-2xl font-serif text-white">Studio Management</h1>
-      <p class="text-xs text-gray-400 uppercase tracking-widest font-mono">Shumail's Shizz Bliss Admin</p>
+      <p class="text-xs text-gray-400 uppercase tracking-widest font-mono">Shumail's Studio Admin</p>
     </div>
     <div id="login-error" class="hidden p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-300 text-xs"></div>
     <div>
@@ -43,9 +47,16 @@
   <header class="bg-[#101017] border-b border-white/10 sticky top-0 z-40">
     <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
       <div class="flex items-center gap-6">
-        <div>
-          <span class="font-serif text-white font-semibold text-sm tracking-wider uppercase block leading-tight">Shizz Bliss</span>
-          <span class="text-[10px] text-[#d4af37] tracking-widest uppercase font-mono">Artisan Admin Suite</span>
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-full p-[1.5px] shrink-0" style="background:linear-gradient(135deg,#d4af37,#e8729a,#a78bfa)">
+            <div class="w-full h-full rounded-full overflow-hidden bg-[#0c0c14]">
+              <img src="/assets/aistudio/image_d5bf9ebd.png" alt="Shumail's Studio Logo" class="w-full h-full object-cover scale-[1.12]">
+            </div>
+          </div>
+          <div>
+            <span class="font-serif text-white font-semibold text-sm tracking-wider uppercase block leading-tight">Shumail's Studio</span>
+            <span class="text-[10px] text-[#d4af37] tracking-widest uppercase font-mono">Premium Handcrafted Essentials</span>
+          </div>
         </div>
         <nav class="flex items-center gap-1">
           <button data-tab="products" class="tab px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1.5"><i data-lucide="package" class="w-3.5 h-3.5"></i>Products</button>

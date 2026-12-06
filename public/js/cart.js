@@ -212,7 +212,7 @@ function buildWhatsAppUrl() {
   });
 
   const message = [
-    "🌸 *New Order — Shumail's Shizz Bliss Studio*",
+    "🌸 *New Order — Shumail's Studio*",
     "",
     "*Order Details:*",
     ...lines,

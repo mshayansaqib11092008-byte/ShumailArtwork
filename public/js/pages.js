@@ -128,7 +128,7 @@
     const [cats, products] = await Promise.all([getCategories(), getProducts()]);
     const cat = cats.find((c) => c.id === id);
     if (!cat) { location.replace('/collections.html'); return; }
-    document.title = cat.name + " | Shumail's Shizz Bliss Studio";
+    document.title = cat.name + " | Shumail's Studio";
     $('cat-name').textContent = cat.name;
     $('cat-desc').textContent = cat.description;
     const list = products.filter((p) => (p.categoryId || '') === id);
@@ -149,7 +149,7 @@
     const [cats, products] = await Promise.all([getCategories(), getProducts()]);
     const p = products.find((x) => x.id === id);
     if (!p) { location.replace('/collections.html'); return; }
-    document.title = p.name + " | Shumail's Shizz Bliss Studio";
+    document.title = p.name + " | Shumail's Studio";
     const cat = cats.find((c) => c.id === p.categoryId);
     const images = (p.images && p.images.length) ? p.images : [p.image];
     const hasVideo = !!p.video;
