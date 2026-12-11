@@ -1,5 +1,26 @@
 [
     {
+        "id": "aurora-marble-resin",
+        "categoryId": "resin-art",
+        "name": "Aurora Marble Resin Geode",
+        "tagline": "Pink, violet, sapphire & 24k gold swirled in high-gloss resin",
+        "description": "Hand-poured in layered translucent pigments of magenta pink, royal violet, sapphire blue, and veined 24k metallic gold dust. Each sculpted tray and geode centerpiece captures liquid movement frozen in glass-clear luxury resin.",
+        "price": 4800,
+        "image": "assets/images/hero.png",
+        "images": [
+            "assets/images/hero.png",
+            "assets/images/pen.png"
+        ],
+        "video": "",
+        "features": [
+            "Crystal-clear UV-resistant art resin",
+            "Multi-pass pink, purple, blue & gold marble pours",
+            "Hand-gilded metallic edges",
+            "Heat-sealed satin felt backing"
+        ],
+        "isCustom": false
+    },
+    {
         "id": "nknk",
         "categoryId": "resin-art",
         "name": "nknk",

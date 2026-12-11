@@ -15,10 +15,15 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PUBLIC_DIR = path.join(__dirname, "public");
 const PRODUCTS_FILE = path.join(PUBLIC_DIR, "data", "products.json");
+const CATEGORIES_FILE = path.join(PUBLIC_DIR, "data", "categories.json");
+const COVERS_FILE = path.join(PUBLIC_DIR, "data", "site-covers.json");
 const UPLOADS_DIR = path.join(PUBLIC_DIR, "assets", "uploads");
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = "0.0.0.0";
 const MAX_VIDEO_RANGE_BYTES = 4 * 1024 * 1024; // 4 MB per 206 slice so proxies never hit 32 MB limits
+
+const ADMIN_AUTH_FILE = path.join(__dirname, ".admin-auth.json");
+const EPHEMERAL_SESSION_SECRET = crypto.randomBytes(32).toString("hex");
 
 /* ---- In-memory store + disk persistence ---- */
 const blobStore = new Map();
@@ -29,19 +34,67 @@ const setJson = (key, val) => {
   blobStore.set(key, val);
 };
 
-/* ---- Admin auth ---- */
-const password = () => process.env.ADMIN_PASSWORD || "Mssa_sssss";
-const secret = () => process.env.SESSION_SECRET || password() + "::shizz-session";
+/* ---- Admin auth (env ADMIN_PASSWORD or claimed scrypt hash) ---- */
+const envPassword = () => String(process.env.ADMIN_PASSWORD || "").trim();
+const secret = () => String(process.env.SESSION_SECRET || "").trim() || EPHEMERAL_SESSION_SECRET;
 const sign = (payload) =>
   crypto.createHmac("sha256", secret()).update(payload).digest("base64url");
 
 function safeEqual(a, b) {
-  const x = Buffer.from(String(a));
-  const y = Buffer.from(String(b));
-  return x.length === y.length && crypto.timingSafeEqual(x, y);
+  const x = crypto.createHash("sha256").update(String(a)).digest();
+  const y = crypto.createHash("sha256").update(String(b)).digest();
+  return crypto.timingSafeEqual(x, y);
 }
 
-const checkPassword = (p) => safeEqual(p || "", password());
+function hashAdminPassword(plain, salt = crypto.randomBytes(16).toString("hex")) {
+  const hash = crypto.scryptSync(String(plain), salt, 64).toString("hex");
+  return { salt, hash };
+}
+
+function verifyScryptHash(plain, record) {
+  if (!record || !record.salt || !record.hash) return false;
+  const derived = crypto.scryptSync(String(plain || ""), record.salt, 64);
+  const stored = Buffer.from(String(record.hash), "hex");
+  return derived.length === stored.length && crypto.timingSafeEqual(derived, stored);
+}
+
+async function loadClaimedAuth() {
+  const cached = getJson("admin-auth");
+  if (cached && cached.salt && cached.hash) return cached;
+  try {
+    const raw = await fs.readFile(ADMIN_AUTH_FILE, "utf8");
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.salt && parsed.hash) {
+      setJson("admin-auth", parsed);
+      return parsed;
+    }
+  } catch {}
+  return null;
+}
+
+async function saveClaimedAuth(record) {
+  setJson("admin-auth", record);
+  try {
+    await fs.writeFile(ADMIN_AUTH_FILE, JSON.stringify(record), { encoding: "utf8", mode: 0o600 });
+  } catch (e) {
+    console.warn("Could not write .admin-auth.json to disk:", e.message);
+  }
+}
+
+async function getAuthStatus() {
+  if (envPassword()) return { configured: true, mode: "env", record: null };
+  const record = await loadClaimedAuth();
+  if (record) return { configured: true, mode: "claimed", record };
+  return { configured: false, mode: "unclaimed", record: null };
+}
+
+async function checkPassword(p) {
+  const envPw = envPassword();
+  if (envPw) return safeEqual(p || "", envPw);
+  const { record } = await getAuthStatus();
+  if (!record) return false;
+  return verifyScryptHash(p || "", record);
+}
 
 function makeToken(hours = 12) {
   const exp = Date.now() + hours * 3600 * 1000;
@@ -83,6 +136,83 @@ async function saveProducts(list) {
   } catch (e) {
     console.warn("Could not write products.json to disk:", e.message);
   }
+}
+
+/* ---- Categories & Site Covers helpers ---- */
+const DEFAULT_COVERS = {
+  homeDesktopHero: "/assets/images/hero-elegance-master.webp",
+  homeMobileHero: "/assets/aistudio/image_d551ceee.png",
+  resinArtDesktopBanner: "/assets/aistudio/Gemini_Generated_Image_katsf9katsf9kats_d60b4c70.jpg",
+  resinArtMobileBanner: "/assets/aistudio/image_8a547dd0.png",
+  scentedCandlesDesktopBanner: "/assets/aistudio/Gemini_Generated_Image_ta86xxta86xxta86_b48c7dc8.jpeg",
+  scentedCandlesMobileBanner: "/assets/aistudio/Gemini_Generated_Image_8529hr8529hr8529_a6cc5455.jpeg",
+  vinylStickersDesktopBanner: "/assets/aistudio/Gemini_Generated_Image_vm3v9evm3v9evm3v_9b7bc5dd.jpeg",
+  vinylStickersMobileBanner: "/assets/aistudio/image_b571b6ff.png",
+  jewelryDesktopBanner: "/assets/aistudio/Gemini_Generated_Image_1rkmrt1rkmrt1rkm_94ee73fb.jpeg",
+  jewelryMobileBanner: "/assets/aistudio/Gemini_Generated_Image_rpl3ubrpl3ubrpl3_0c1562d0.jpeg",
+};
+
+function sanitizeMediaRef(val) {
+  const s = String(val ?? "").trim().slice(0, 800);
+  if (!s) return "";
+  if (/^(javascript:|data:text|vbscript:)/i.test(s)) return "";
+  if (s.startsWith("/") || s.startsWith("assets/") || /^https?:\/\//i.test(s)) return s;
+  return "";
+}
+
+async function loadCategories() {
+  const saved = getJson("categories");
+  if (Array.isArray(saved)) return saved;
+  try {
+    const raw = await fs.readFile(CATEGORIES_FILE, "utf8");
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      setJson("categories", parsed);
+      return parsed;
+    }
+  } catch (e) {
+    console.warn("Failed to read categories.json:", e.message);
+  }
+  return [];
+}
+
+async function saveCategories(list) {
+  setJson("categories", list);
+  try {
+    await fs.mkdir(path.dirname(CATEGORIES_FILE), { recursive: true });
+    await fs.writeFile(CATEGORIES_FILE, JSON.stringify(list, null, 2), "utf8");
+  } catch (e) {
+    console.warn("Could not write categories.json to disk:", e.message);
+  }
+}
+
+async function loadCovers() {
+  const saved = getJson("site-covers");
+  if (saved && typeof saved === "object") return { ...DEFAULT_COVERS, ...saved };
+  try {
+    const raw = await fs.readFile(COVERS_FILE, "utf8");
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === "object") {
+      const merged = { ...DEFAULT_COVERS, ...parsed };
+      setJson("site-covers", merged);
+      return merged;
+    }
+  } catch (e) {
+    console.warn("Failed to read site-covers.json:", e.message);
+  }
+  return { ...DEFAULT_COVERS };
+}
+
+async function saveCovers(obj) {
+  const merged = { ...DEFAULT_COVERS, ...obj };
+  setJson("site-covers", merged);
+  try {
+    await fs.mkdir(path.dirname(COVERS_FILE), { recursive: true });
+    await fs.writeFile(COVERS_FILE, JSON.stringify(merged, null, 2), "utf8");
+  } catch (e) {
+    console.warn("Could not write site-covers.json to disk:", e.message);
+  }
+  return merged;
 }
 
 function slugify(text) {
@@ -278,12 +408,27 @@ async function persistMediaFile(originalName, source, { isFilePath = false } = {
 
 /* ---- Express App ---- */
 const app = express();
+app.disable("x-powered-by");
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  next();
+});
 app.use(express.json({ limit: "20mb" }));
 app.use(express.urlencoded({ limit: "20mb", extended: true }));
 
-// Static header rules matching netlify.toml
+// Static header rules: revalidate CSS/JS immediately, cache media assets
 app.use("/assets", (req, res, next) => {
-  res.setHeader("Cache-Control", "public, max-age=3600, must-revalidate");
+  if (/\.(css|js|mjs)$/i.test(req.path)) {
+    res.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
+  } else {
+    res.setHeader("Cache-Control", "public, max-age=3600, must-revalidate");
+  }
+  next();
+});
+app.use("/js", (req, res, next) => {
+  res.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
   next();
 });
 app.use("/data", (req, res, next) => {
@@ -295,10 +440,52 @@ app.use("/admin", (req, res, next) => {
   next();
 });
 
-/* ---- API: Login ---- */
+/* ---- API: Auth Status, First-Run Setup & Login ---- */
+let authSetupLock = false;
+
+app.get("/api/auth/status", async (req, res) => {
+  const st = await getAuthStatus();
+  return res.set("Cache-Control", "no-store").json({
+    configured: st.configured,
+    mode: st.mode,
+  });
+});
+
+app.post("/api/auth/setup", async (req, res) => {
+  if (authSetupLock) {
+    return res.status(409).set("Cache-Control", "no-store").json({ error: "Setup already in progress." });
+  }
+  authSetupLock = true;
+  try {
+    const st = await getAuthStatus();
+    if (st.configured) {
+      return res.status(403).set("Cache-Control", "no-store").json({ error: "Admin password is already configured." });
+    }
+    const pw = String(req.body?.password || "");
+    if (pw.length < 8 || pw.length > 128) {
+      return res.status(400).set("Cache-Control", "no-store").json({ error: "Password must be between 8 and 128 characters." });
+    }
+    const record = hashAdminPassword(pw);
+    await saveClaimedAuth(record);
+    return res.status(201).set("Cache-Control", "no-store").json({
+      token: makeToken(),
+      configured: true,
+      mode: "claimed",
+    });
+  } finally {
+    authSetupLock = false;
+  }
+});
+
 app.post("/api/login", async (req, res) => {
   await new Promise((r) => setTimeout(r, 400));
-  if (!checkPassword(req.body?.password)) {
+  const st = await getAuthStatus();
+  if (!st.configured) {
+    return res.status(428).set("Cache-Control", "no-store").json({
+      error: "Admin password is not configured yet. Refresh to complete first-time setup.",
+    });
+  }
+  if (!(await checkPassword(req.body?.password))) {
     return res.status(401).set("Cache-Control", "no-store").json({ error: "Invalid password." });
   }
   return res.set("Cache-Control", "no-store").json({ token: makeToken() });
@@ -354,6 +541,56 @@ app.delete("/api/products/:id", async (req, res) => {
   const list = await loadProducts();
   await saveProducts(list.filter((x) => x.id !== req.params.id));
   return res.set("Cache-Control", "no-store").json({ ok: true });
+});
+
+/* ---- API: Categories & Site Covers ---- */
+app.get("/api/categories", async (req, res) => {
+  const list = await loadCategories();
+  res.set("Cache-Control", "public, max-age=0, must-revalidate").json(list);
+});
+
+app.put("/api/categories/:id", async (req, res) => {
+  if (!isAdmin(req)) return res.status(401).json({ error: "Unauthorized" });
+  const list = await loadCategories();
+  const idx = list.findIndex((c) => c.id === req.params.id);
+  if (idx < 0) return res.status(404).json({ error: "Collection not found" });
+
+  const img = sanitizeMediaRef(req.body?.image);
+  if (!img) return res.status(400).json({ error: "Please provide a valid cover image path or URL." });
+
+  const updated = { ...list[idx], image: img };
+  if (typeof req.body?.name === "string" && req.body.name.trim()) {
+    updated.name = req.body.name.trim().slice(0, 120);
+  }
+  if (typeof req.body?.description === "string" && req.body.description.trim()) {
+    updated.description = req.body.description.trim().slice(0, 400);
+  }
+  list[idx] = updated;
+  await saveCategories(list);
+  return res.set("Cache-Control", "no-store").json(updated);
+});
+
+app.get("/api/covers", async (req, res) => {
+  const covers = await loadCovers();
+  res.set("Cache-Control", "public, max-age=0, must-revalidate").json(covers);
+});
+
+app.put("/api/covers", async (req, res) => {
+  if (!isAdmin(req)) return res.status(401).json({ error: "Unauthorized" });
+  const current = await loadCovers();
+  const next = { ...current };
+  const body = req.body || {};
+  for (const key of Object.keys(DEFAULT_COVERS)) {
+    if (Object.prototype.hasOwnProperty.call(body, key)) {
+      const cleaned = sanitizeMediaRef(body[key]);
+      if (!cleaned) {
+        return res.status(400).json({ error: `Invalid image URL for ${key}` });
+      }
+      next[key] = cleaned;
+    }
+  }
+  const saved = await saveCovers(next);
+  return res.set("Cache-Control", "no-store").json(saved);
 });
 
 /* ---- API: Orders ---- */
@@ -628,6 +865,19 @@ app.get("/media/:key", (req, res) => {
     return res.send(entry.data.subarray(start, end + 1));
   }
   return res.send(entry.data);
+});
+
+/* ---- Vendor Three.js ES modules (zero external CDN dependency) ---- */
+app.use(
+  "/vendor/three",
+  express.static(path.join(__dirname, "node_modules", "three"), {
+    maxAge: "7d",
+  })
+);
+
+/* ---- Unified Favicon ---- */
+app.get("/favicon.ico", (req, res) => {
+  res.sendFile(path.join(PUBLIC_DIR, "assets", "aistudio", "image_d5bf9ebd.png"));
 });
 
 /* ---- Static storefront ---- */

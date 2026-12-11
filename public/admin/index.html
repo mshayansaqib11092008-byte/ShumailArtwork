@@ -19,27 +19,49 @@
 </head>
 <body class="bg-[#0a0a0d] text-gray-200 min-h-screen font-sans antialiased">
 
-<!-- LOGIN -->
+<!-- LOGIN / FIRST-RUN SETUP -->
 <div id="login-view" class="hidden min-h-screen flex items-center justify-center p-6">
-  <form id="login-form" class="w-full max-w-md bg-[#121218] border border-white/10 rounded-2xl p-8 space-y-6 shadow-2xl">
+  <div class="w-full max-w-md bg-[#121218] border border-white/10 rounded-2xl p-8 space-y-6 shadow-2xl">
     <div class="text-center space-y-3">
-      <div class="w-20 h-20 rounded-full p-[2px] mx-auto shadow-[0_0_25px_rgba(212,175,55,0.3)]" style="background:linear-gradient(135deg,#d4af37,#e8729a,#a78bfa)">
+      <div class="w-20 h-20 rounded-full p-[2px] mx-auto shadow-[0_0_25px_rgba(212,175,55,0.3)]" style="background:linear-gradient(135deg, #d4af37, #e8729a, #a78bfa, #60a5fa, #34d399, #d4af37)">
         <div class="w-full h-full rounded-full overflow-hidden bg-[#0c0c14]">
           <img src="/assets/aistudio/image_d5bf9ebd.png" alt="Shumail's Studio Logo" class="w-full h-full object-cover scale-[1.12]">
         </div>
       </div>
-      <h1 class="text-2xl font-serif text-white">Studio Management</h1>
-      <p class="text-xs text-gray-400 uppercase tracking-widest font-mono">Shumail's Studio Admin</p>
+      <h1 id="auth-heading" class="text-2xl font-serif text-white">Studio Management</h1>
+      <p id="auth-subheading" class="text-xs text-gray-400 uppercase tracking-widest font-mono">Shumail's Studio Admin</p>
     </div>
-    <div id="login-error" class="hidden p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-300 text-xs"></div>
-    <div>
-      <label class="lbl" for="pw">Admin Password</label>
-      <input id="pw" type="password" class="inp font-mono" placeholder="Enter studio key..." autocomplete="current-password" required>
-      <p class="text-[11px] text-gray-500 mt-2 italic font-mono">* Case sensitive.</p>
-    </div>
-    <button class="w-full py-4 rounded-lg text-black font-semibold text-xs uppercase tracking-widest gold" type="submit">Access Admin Panel</button>
+
+    <div id="login-error" class="hidden p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-300 text-xs leading-relaxed"></div>
+
+    <!-- Sign-in Form -->
+    <form id="login-form" class="space-y-5 hidden" novalidate>
+      <div>
+        <label class="lbl" for="pw">Admin Password</label>
+        <input id="pw" type="password" class="inp font-mono" placeholder="Enter studio password..." autocomplete="current-password" required>
+        <p class="text-[11px] text-gray-500 mt-2 italic font-mono">* Case sensitive.</p>
+      </div>
+      <button id="login-submit" class="w-full py-4 rounded-lg text-black font-semibold text-xs uppercase tracking-widest gold" type="submit">Access Admin Panel</button>
+    </form>
+
+    <!-- First-Time Setup / Claim Form (when ADMIN_PASSWORD env var & claimed hash are unset) -->
+    <form id="setup-form" class="space-y-4 hidden" novalidate>
+      <div class="p-3 rounded-lg bg-[#d4af37]/10 border border-[#d4af37]/30 text-[#fae8b8] text-xs leading-relaxed">
+        First-time setup: create a private admin password (minimum 8 characters) to lock and access your Studio Admin Panel.
+      </div>
+      <div>
+        <label class="lbl" for="setup-pw">New Admin Password</label>
+        <input id="setup-pw" type="password" minlength="8" class="inp font-mono" placeholder="At least 8 characters..." autocomplete="new-password" required>
+      </div>
+      <div>
+        <label class="lbl" for="setup-pw2">Confirm Admin Password</label>
+        <input id="setup-pw2" type="password" minlength="8" class="inp font-mono" placeholder="Re-enter password..." autocomplete="new-password" required>
+      </div>
+      <button id="setup-submit" class="w-full py-4 rounded-lg text-black font-semibold text-xs uppercase tracking-widest gold" type="submit">Set Password &amp; Enter Studio</button>
+    </form>
+
     <div class="text-center"><a href="/" class="text-xs text-gray-500 hover:text-gray-300">← Return to Store</a></div>
-  </form>
+  </div>
 </div>
 
 <!-- APP -->
@@ -48,7 +70,7 @@
     <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
       <div class="flex items-center gap-6">
         <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-full p-[1.5px] shrink-0" style="background:linear-gradient(135deg,#d4af37,#e8729a,#a78bfa)">
+          <div class="w-9 h-9 rounded-full p-[1.5px] shrink-0" style="background:linear-gradient(135deg, #d4af37, #e8729a, #a78bfa, #60a5fa, #34d399, #d4af37)">
             <div class="w-full h-full rounded-full overflow-hidden bg-[#0c0c14]">
               <img src="/assets/aistudio/image_d5bf9ebd.png" alt="Shumail's Studio Logo" class="w-full h-full object-cover scale-[1.12]">
             </div>
@@ -60,6 +82,7 @@
         </div>
         <nav class="flex items-center gap-1">
           <button data-tab="products" class="tab px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1.5"><i data-lucide="package" class="w-3.5 h-3.5"></i>Products</button>
+          <button data-tab="covers" class="tab px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1.5"><i data-lucide="image" class="w-3.5 h-3.5"></i>Covers</button>
           <button data-tab="orders" class="tab px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1.5"><i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i>Orders <span id="pending-dot" class="hidden w-2 h-2 rounded-full bg-[#e8729a]"></span></button>
         </nav>
       </div>
@@ -93,6 +116,30 @@
             <th class="py-4 px-6">Media</th><th class="py-4 px-6">Product</th><th class="py-4 px-6">Category</th><th class="py-4 px-6">Price</th><th class="py-4 px-6 text-right">Actions</th></tr></thead>
           <tbody id="p-body" class="divide-y divide-white/5"></tbody>
         </table></div>
+      </div>
+    </section>
+
+    <!-- COVERS & BANNERS TAB -->
+    <section id="tab-covers" class="hidden space-y-10">
+      <div>
+        <h1 class="text-3xl font-serif text-white font-semibold">Collection Covers &amp; Hero Banners</h1>
+        <p class="text-xs text-gray-400 mt-1">Change any collection card cover photo shown on Home &amp; Collections, or update hero/banner artwork across Desktop &amp; Mobile.</p>
+      </div>
+
+      <div class="space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="font-serif text-xl text-white">Curated Collection Covers</h2>
+          <span class="text-[11px] text-gray-400">Visible on Home &amp; Collections pages</span>
+        </div>
+        <div id="c-cat-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      </div>
+
+      <div class="space-y-4 pt-4 border-t border-white/10">
+        <div class="flex items-center justify-between">
+          <h2 class="font-serif text-xl text-white">Hero &amp; Collection Banner Covers</h2>
+          <span class="text-[11px] text-gray-400">Desktop &amp; Mobile hero backgrounds</span>
+        </div>
+        <div id="c-banner-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
       </div>
     </section>
 
@@ -180,8 +227,8 @@
 </div>
 
 <script>
-// Clear any legacy broken localStorage cache from earlier iterations
-try { localStorage.removeItem('shizz_custom_products'); } catch (e) {}
+// Clear legacy client-side storage keys
+try { localStorage.removeItem('shizz_custom_products'); sessionStorage.removeItem('shizz_admin_token'); } catch (e) {}
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -197,11 +244,18 @@ const DEFAULT_CATS = [
   { id: 'creators-studio', name: "Creator's Studio" }
 ];
 
-let token = sessionStorage.getItem('shizz_admin_token') || '';
+// Session bearer token held strictly in memory (never persisted in Web Storage)
+let token = '';
 let products = [], cats = [...DEFAULT_CATS], orders = [], editingId = null;
 let galleryItems = []; // [{ type: 'url', url }, { type: 'file', file, previewUrl }]
 let pendingVideoFile = null;
 let pendingVideoObjectUrl = null;
+
+async function parseJsonSafe(res) {
+  const ct = (res.headers.get('content-type') || '').toLowerCase();
+  if (!ct.includes('application/json')) return null;
+  try { return await res.json(); } catch { return null; }
+}
 
 async function api(path, opts = {}) {
   const headers = { ...(opts.headers || {}), Authorization: 'Bearer ' + token };
@@ -209,7 +263,7 @@ async function api(path, opts = {}) {
   if (opts.body && !isRaw && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
   const res = await fetch(path, { ...opts, headers, body: opts.body && !isRaw && typeof opts.body !== 'string' ? JSON.stringify(opts.body) : opts.body });
   if (res.status === 401) { logout(true); throw new Error('Session expired — please log in again.'); }
-  const data = await res.json().catch(() => ({}));
+  const data = (await parseJsonSafe(res)) || {};
   if (!res.ok) throw new Error(data.error || 'Request failed (' + res.status + ')');
   return data;
 }
@@ -217,33 +271,106 @@ function flash(msg) { const f = $('#flash'); f.textContent = msg; f.classList.re
 function logout(expired) {
   closeForm();
   token = '';
-  sessionStorage.removeItem('shizz_admin_token');
-  showLogin(expired ? 'Session expired. Please log in again.' : '');
+  showLogin(expired ? 'Session expired. Please log in again.' : '', 'login');
 }
 
-/* ---------- login ---------- */
-function showLogin(msg) {
-  $('#app-view').classList.add('hidden'); $('#login-view').classList.remove('hidden');
-  const e = $('#login-error'); e.textContent = msg || ''; e.classList.toggle('hidden', !msg); icons();
+/* ---------- login / first-run setup ---------- */
+function showLogin(msg, mode = 'login') {
+  $('#app-view').classList.add('hidden');
+  $('#login-view').classList.remove('hidden');
+  const isSetup = mode === 'setup';
+  $('#login-form').classList.toggle('hidden', isSetup);
+  $('#setup-form').classList.toggle('hidden', !isSetup);
+  $('#auth-heading').textContent = isSetup ? 'Create Studio Password' : 'Studio Management';
+  const e = $('#login-error');
+  e.textContent = msg || '';
+  e.classList.toggle('hidden', !msg);
+  icons();
 }
+
+async function checkAuthModeAndRender() {
+  try {
+    const r = await fetch('/api/auth/status', { cache: 'no-store' });
+    const d = await parseJsonSafe(r);
+    if (!r.ok || !d) {
+      showLogin('Admin backend API is not active on this host. If deployed on static GitHub Pages, deploy with the Node.js server (npm start) or Netlify Functions with ADMIN_PASSWORD configured.', 'login');
+      return;
+    }
+    showLogin('', d.configured ? 'login' : 'setup');
+  } catch {
+    showLogin('Unable to reach Studio Admin API.', 'login');
+  }
+}
+
 $('#login-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
+  const btn = $('#login-submit');
+  btn.disabled = true;
   try {
-    const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('#pw').value }) });
-    const d = await r.json();
+    const r = await fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: $('#pw').value }),
+    });
+    const d = await parseJsonSafe(r);
+    if (!d) {
+      throw new Error('Backend server not responding with JSON. Note: Static GitHub Pages cannot run server login—use Node.js (server.js) or Netlify Functions.');
+    }
+    if (r.status === 428) {
+      showLogin('', 'setup');
+      return;
+    }
     if (!r.ok) throw new Error(d.error || 'Login failed');
-    token = d.token; sessionStorage.setItem('shizz_admin_token', token); $('#pw').value = ''; boot();
-  } catch (e) { showLogin(e.message); }
+    token = d.token;
+    $('#pw').value = '';
+    boot();
+  } catch (e) {
+    showLogin(e.message, 'login');
+  } finally {
+    btn.disabled = false;
+  }
 });
+
+$('#setup-form').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const pw1 = $('#setup-pw').value;
+  const pw2 = $('#setup-pw2').value;
+  if (pw1.length < 8) { showLogin('Password must be at least 8 characters long.', 'setup'); return; }
+  if (pw1 !== pw2) { showLogin('Passwords do not match. Please re-enter.', 'setup'); return; }
+  const btn = $('#setup-submit');
+  btn.disabled = true;
+  try {
+    const r = await fetch('/api/auth/setup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pw1 }),
+    });
+    const d = await parseJsonSafe(r);
+    if (!d) {
+      throw new Error('Backend API unavailable on this static host. Deploy with Node.js (server.js) or Netlify Functions.');
+    }
+    if (!r.ok) throw new Error(d.error || 'Setup failed');
+    token = d.token;
+    $('#setup-pw').value = '';
+    $('#setup-pw2').value = '';
+    boot();
+  } catch (e) {
+    showLogin(e.message, 'setup');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
 $('#logout').onclick = () => logout(false);
 
 /* ---------- tabs ---------- */
 function setTab(t) {
-  ['products', 'orders'].forEach(x => $('#tab-' + x).classList.toggle('hidden', x !== t));
+  ['products', 'covers', 'orders'].forEach(x => $('#tab-' + x).classList.toggle('hidden', x !== t));
   document.querySelectorAll('.tab').forEach(b => {
     const on = b.dataset.tab === t;
     b.className = 'tab px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1.5 ' + (on ? 'bg-[#d4af37]/15 text-[#d4af37] border border-[#d4af37]/30' : 'text-gray-400 hover:text-white hover:bg-white/5');
   });
+  if (t === 'covers') loadCoversAdmin();
   if (t === 'orders') loadOrders();
 }
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => setTab(b.dataset.tab));
@@ -254,7 +381,7 @@ const kpi = (label, val, color = 'text-white') => `<div class="p-5 rounded-xl bg
 async function loadProducts() {
   const [pRes, cRes] = await Promise.all([
     fetch('/api/products', { cache: 'no-store' }).then(r => r.ok ? r.json() : []).catch(() => []),
-    fetch('/data/categories.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : DEFAULT_CATS).catch(() => DEFAULT_CATS),
+    fetch('/api/categories', { cache: 'no-store' }).then(r => r.ok ? r.json() : DEFAULT_CATS).catch(() => DEFAULT_CATS),
   ]);
   products = Array.isArray(pRes) ? pRes : [];
   cats = Array.isArray(cRes) && cRes.length ? cRes : [...DEFAULT_CATS];
@@ -603,7 +730,7 @@ function renderOrders() {
       <div class="md:col-span-3"><div class="font-mono font-semibold text-white">${esc(o.id)}</div><div class="text-gray-500 mt-1">${esc(new Date(o.createdAt.includes('T') ? o.createdAt : o.createdAt.replace(' ', 'T')).toLocaleString())}</div>
         <span class="inline-block mt-2 px-2 py-0.5 rounded uppercase tracking-wider text-[10px] font-semibold ${STATUS_COLORS[o.status] || ''}">${esc(o.status)}</span></div>
       <div class="md:col-span-3"><div class="text-white font-semibold">${esc(o.customer.name)}</div>
-        <a class="text-[#25D366] hover:underline" target="_blank" href="https://wa.me/${esc(String(o.customer.phone).replace(/[^\d]/g, '').replace(/^0/, '92'))}">${esc(o.customer.phone)}</a>
+        <a class="text-[#25D366] hover:underline" target="_blank" rel="noopener noreferrer" href="https://wa.me/${esc(String(o.customer.phone).replace(/[^\d]/g, '').replace(/^0/, '92'))}">${esc(o.customer.phone)}</a>
         <div class="text-gray-400 mt-1">${esc(o.customer.city)} — ${esc(o.customer.address)}</div>${o.customer.notes ? `<div class="text-gray-500 italic mt-1">“${esc(o.customer.notes)}”</div>` : ''}</div>
       <div class="md:col-span-3 space-y-1">${o.items.map(i => `<div class="flex items-center gap-2"><img src="${esc(media(i.image))}" class="w-8 h-8 rounded object-cover" onerror="this.style.display='none'"><span class="text-gray-300">${esc(i.name)} <span class="text-gray-500">× ${i.quantity}</span></span></div>`).join('')}
         <div class="font-mono text-[#d4af37] font-semibold pt-1">${money(o.total)}</div></div>
@@ -624,9 +751,146 @@ $('#o-list').addEventListener('click', async (e) => {
   try { await api('/api/orders/' + encodeURIComponent(d.dataset.odel), { method: 'DELETE' }); flash('Order was removed from the system.'); loadOrders(); } catch (er) { alert(er.message); }
 });
 
+/* ---------- covers & banners ---------- */
+let siteCovers = {};
+const BANNER_FIELDS = [
+  { key: 'homeDesktopHero', label: 'Home Hero — Desktop Cover', hint: 'Wide 2064:762 showcase' },
+  { key: 'homeMobileHero', label: 'Home Hero — Mobile Cover', hint: 'Portrait 9:16 showcase' },
+  { key: 'resinArtDesktopBanner', label: 'Resin Art Banner — Desktop', hint: 'Wide collection header' },
+  { key: 'resinArtMobileBanner', label: 'Resin Art Banner — Mobile', hint: 'Portrait mobile header' },
+  { key: 'scentedCandlesDesktopBanner', label: 'Scented Candles Banner — Desktop', hint: 'Wide collection header' },
+  { key: 'scentedCandlesMobileBanner', label: 'Scented Candles Banner — Mobile', hint: 'Portrait mobile header' },
+  { key: 'vinylStickersDesktopBanner', label: 'Vinyl Stickers Banner — Desktop', hint: 'Wide collection header' },
+  { key: 'vinylStickersMobileBanner', label: 'Vinyl Stickers Banner — Mobile', hint: 'Portrait mobile header' },
+  { key: 'jewelryDesktopBanner', label: 'Jewelry Banner — Desktop', hint: 'Wide collection header' },
+  { key: 'jewelryMobileBanner', label: 'Jewelry Banner — Mobile', hint: 'Portrait mobile header' },
+];
+
+async function loadCoversAdmin() {
+  const [cRes, bRes] = await Promise.all([
+    fetch('/api/categories', { cache: 'no-store' }).then(r => r.ok ? r.json() : DEFAULT_CATS).catch(() => DEFAULT_CATS),
+    fetch('/api/covers', { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).catch(() => ({})),
+  ]);
+  cats = Array.isArray(cRes) && cRes.length ? cRes : [...DEFAULT_CATS];
+  siteCovers = bRes && typeof bRes === 'object' ? bRes : {};
+  renderCoversAdmin();
+}
+
+function renderCoversAdmin() {
+  $('#c-cat-grid').innerHTML = cats.map(c => `
+    <div class="bg-[#121218] border border-white/10 rounded-2xl overflow-hidden flex flex-col">
+      <div class="aspect-[4/3] bg-black/50 relative overflow-hidden">
+        <img src="${esc(media(c.image))}" alt="${esc(c.name)}" class="w-full h-full object-cover" onerror="this.src='/assets/images/hero.png'">
+        <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent flex items-end p-4">
+          <span class="font-serif text-lg text-white">${esc(c.name)}</span>
+        </div>
+      </div>
+      <div class="p-4 space-y-3">
+        <div class="flex gap-2">
+          <input data-cat-url="${esc(c.id)}" value="${esc(c.image || '')}" class="inp !py-2 !text-xs flex-1" placeholder="Image URL or /assets/...">
+          <button type="button" data-cat-save="${esc(c.id)}" class="px-3.5 py-2 rounded-lg gold text-black text-xs font-semibold shrink-0">Save</button>
+        </div>
+        <label class="flex items-center justify-center gap-2 w-full py-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold cursor-pointer transition">
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+          <span>Upload New Cover Photo</span>
+          <input type="file" accept="image/*" data-cat-file="${esc(c.id)}" class="hidden">
+        </label>
+      </div>
+    </div>
+  `).join('');
+
+  $('#c-banner-grid').innerHTML = BANNER_FIELDS.map(f => `
+    <div class="bg-[#121218] border border-white/10 rounded-2xl overflow-hidden flex flex-col">
+      <div class="aspect-[16/7] bg-black/50 relative overflow-hidden">
+        <img src="${esc(media(siteCovers[f.key] || ''))}" alt="${esc(f.label)}" class="w-full h-full object-cover" onerror="this.src='/assets/images/hero.png'">
+        <div class="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/85 to-transparent flex items-center justify-between gap-2">
+          <span class="font-serif text-sm text-white">${esc(f.label)}</span>
+          <span class="text-[10px] text-gray-300 font-mono">${esc(f.hint)}</span>
+        </div>
+      </div>
+      <div class="p-4 space-y-3">
+        <div class="flex gap-2">
+          <input data-ban-url="${esc(f.key)}" value="${esc(siteCovers[f.key] || '')}" class="inp !py-2 !text-xs flex-1" placeholder="Image URL or /assets/...">
+          <button type="button" data-ban-save="${esc(f.key)}" class="px-3.5 py-2 rounded-lg gold text-black text-xs font-semibold shrink-0">Save</button>
+        </div>
+        <label class="flex items-center justify-center gap-2 w-full py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold cursor-pointer transition">
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+          <span>Upload New Banner Photo</span>
+          <input type="file" accept="image/*" data-ban-file="${esc(f.key)}" class="hidden">
+        </label>
+      </div>
+    </div>
+  `).join('');
+  icons();
+}
+
+$('#tab-covers').addEventListener('click', async (e) => {
+  const catBtn = e.target.closest('[data-cat-save]');
+  if (catBtn) {
+    const id = catBtn.dataset.catSave;
+    const inp = document.querySelector(`[data-cat-url="${CSS.escape(id)}"]`);
+    const url = inp ? inp.value.trim() : '';
+    catBtn.disabled = true;
+    try {
+      await api('/api/categories/' + encodeURIComponent(id), { method: 'PUT', body: { image: url } });
+      try { sessionStorage.removeItem('studio_cats_v1'); } catch {}
+      flash('Collection cover updated! Changes are live on the website.');
+      await loadCoversAdmin();
+    } catch (er) { alert(er.message); } finally { catBtn.disabled = false; }
+    return;
+  }
+
+  const banBtn = e.target.closest('[data-ban-save]');
+  if (banBtn) {
+    const key = banBtn.dataset.banSave;
+    const inp = document.querySelector(`[data-ban-url="${CSS.escape(key)}"]`);
+    const url = inp ? inp.value.trim() : '';
+    banBtn.disabled = true;
+    try {
+      await api('/api/covers', { method: 'PUT', body: { [key]: url } });
+      flash('Banner cover photo updated!');
+      await loadCoversAdmin();
+    } catch (er) { alert(er.message); } finally { banBtn.disabled = false; }
+  }
+});
+
+$('#tab-covers').addEventListener('change', async (e) => {
+  const catInput = e.target.closest('[data-cat-file]');
+  if (catInput && catInput.files && catInput.files[0]) {
+    const id = catInput.dataset.catFile;
+    const file = catInput.files[0];
+    catInput.value = '';
+    try {
+      flash('Uploading collection cover photo…');
+      const opt = await shrinkImage(file, 1800, 0.88);
+      const url = await uploadMediaFile(opt);
+      await api('/api/categories/' + encodeURIComponent(id), { method: 'PUT', body: { image: url } });
+      try { sessionStorage.removeItem('studio_cats_v1'); } catch {}
+      flash('Collection cover photo uploaded and published live!');
+      await loadCoversAdmin();
+    } catch (er) { alert(er.message); }
+    return;
+  }
+
+  const banInput = e.target.closest('[data-ban-file]');
+  if (banInput && banInput.files && banInput.files[0]) {
+    const key = banInput.dataset.banFile;
+    const file = banInput.files[0];
+    banInput.value = '';
+    try {
+      flash('Uploading banner photo…');
+      const opt = await shrinkImage(file, 2064, 0.9);
+      const url = await uploadMediaFile(opt);
+      await api('/api/covers', { method: 'PUT', body: { [key]: url } });
+      flash('Banner photo uploaded and published live!');
+      await loadCoversAdmin();
+    } catch (er) { alert(er.message); }
+  }
+});
+
 /* ---------- boot ---------- */
 async function boot() {
-  if (!token) return showLogin();
+  if (!token) return checkAuthModeAndRender();
   $('#login-view').classList.add('hidden'); $('#app-view').classList.remove('hidden');
   setTab('products'); icons();
   try { await loadProducts(); api('/api/orders').then(o => { orders = o; $('#pending-dot').classList.toggle('hidden', !o.some(x => x.status === 'pending')); }).catch(() => {}); } catch (e) { flash(e.message); }

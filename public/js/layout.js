@@ -1,4 +1,4 @@
-/* Shizz Bliss — shared layout (header / footer / cart drawer) + data helpers. Replaces the PHP includes. */
+/* Shumail's Studio — shared layout (sticky translucent header, mobile full-screen drawer, footer, cart) */
 (function () {
   'use strict';
   const WHATSAPP = '923238224001';
@@ -26,18 +26,53 @@
       throw e;
     }
   }
-  // Live data comes from the server API (editable via /admin). Falls back to the bundled JSON files.
+  const DEFAULT_CATS = [
+    { id: 'resin-art', name: 'Resin Art' },
+    { id: 'scented-candles', name: 'Scented Candles' },
+    { id: 'vinyl-stickers', name: 'Vinyl Stickers' },
+    { id: 'jewelry', name: 'Jewelry' },
+    { id: 'creators-studio', name: "Creator's Studio" },
+  ];
+  const CATS_CACHE_KEY = 'studio_cats_v1';
+  const getCachedCategories = () => {
+    try {
+      const raw = sessionStorage.getItem(CATS_CACHE_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (Array.isArray(parsed) && parsed.length) return parsed;
+    } catch (e) {}
+    return DEFAULT_CATS;
+  };
+  const setCachedCategories = (cats) => {
+    try {
+      if (Array.isArray(cats) && cats.length) {
+        sessionStorage.setItem(CATS_CACHE_KEY, JSON.stringify(cats));
+      }
+    } catch (e) {}
+  };
+
   try { localStorage.removeItem('shizz_custom_products'); } catch (e) {}
   const getProducts = () => getJSON('/api/products', '/data/products.json');
-  const getCategories = () => getJSON('/data/categories.json');
+  const getCategories = async () => {
+    const cats = await getJSON('/api/categories', '/data/categories.json');
+    setCachedCategories(cats);
+    return cats;
+  };
+  const getCovers = () => getJSON('/api/covers', '/data/site-covers.json');
 
   const cls = (name, on, off) => (CURRENT === name ? on : off);
   const clsIn = (names, on, off) => (names.includes(CURRENT) ? on : off);
+  const QUERY_ID = new URLSearchParams(location.search).get('id') || '';
+  const isHome = CURRENT === 'index';
+  const isShopAll = CURRENT === 'collection' && (QUERY_ID === 'all' || QUERY_ID === '');
+  const isCollections = CURRENT === 'collections' || (CURRENT === 'collection' && !isShopAll) || CURRENT === 'product';
+  const isBespoke = CURRENT === 'custom-orders';
+  const isStory = CURRENT === 'about';
+  const isContact = CURRENT === 'contact';
+  const goldBar = (on) => (on ? '<span class="header-nav-gold-bar" aria-hidden="true"></span>' : '');
 
   function headerHTML(cats) {
-    return `<!-- App-Style Splash Preloader (YouTube / Modern App Style) -->
+    return `<!-- App-Style Splash Preloader -->
     <style>
-        /* Block scroll and hide main content during splash */
         html.app-loading, body.app-loading {
             overflow: hidden !important;
             height: 100vh !important;
@@ -96,13 +131,8 @@
 
     <div id="app-splash-screen">
         <div class="flex flex-col items-center text-center px-6 max-w-md relative z-10">
-            
-            <!-- Circular Aura Shadow + Center Logo -->
             <div class="relative flex items-center justify-center mb-6">
-                <!-- Circular Ambient Gradient Shadow Aura -->
                 <div class="splash-circular-aura"></div>
-
-                <!-- Logo Container with Rainbow Border Ring -->
                 <div class="splash-logo-anim relative z-10 shrink-0 rounded-full p-[2.5px] shadow-[0_0_40px_rgba(212,175,55,0.4)]"
                      style="background: linear-gradient(135deg, #d4af37, #e8729a, #a78bfa, #60a5fa, #34d399, #d4af37)">
                     <div class="w-24 h-24 md:w-28 md:h-28 rounded-full overflow-hidden bg-[#0c0c14]">
@@ -113,137 +143,125 @@
                     </div>
                 </div>
             </div>
-
-            <!-- Greeting Text -->
-            <span class="text-[10px] md:text-xs uppercase tracking-[0.4em] text-[#d4af37] font-semibold mb-2">
-                Welcome to
-            </span>
+            <span class="text-[10px] md:text-xs uppercase tracking-[0.4em] text-[#d4af37] font-semibold mb-2">Welcome to</span>
             <h1 class="font-serif text-2xl md:text-4xl tracking-wide font-semibold mb-2 leading-tight">
                 <span class="splash-rainbow-text">Shumail's Studio</span>
             </h1>
-            <p class="text-[11px] text-gray-400 font-light tracking-widest uppercase mb-8">
-                Premium Handcrafted Essentials
-            </p>
-
-            <!-- YouTube / App Style Rainbow Loading Bar -->
+            <p class="text-[11px] text-gray-400 font-light tracking-widest uppercase mb-8">Premium Handcrafted Essentials</p>
             <div class="w-52 h-[3px] bg-white/10 rounded-full overflow-hidden p-[0.5px]">
                 <div id="splash-progress-bar" class="h-full w-0 rounded-full"
                      style="background: linear-gradient(90deg, #d4af37, #e8729a, #a78bfa, #60a5fa, #34d399); transition: width 2s cubic-bezier(0.2, 0.8, 0.2, 1);"></div>
             </div>
-            
             <span class="text-[9px] uppercase tracking-widest text-gray-500 font-mono mt-3">Loading Experience...</span>
         </div>
     </div>
 
-    <!-- Global Header -->
-    <header id="main-header" class="fixed top-0 w-full z-50 transition-all duration-500 bg-transparent py-5">
-        <div class="container mx-auto px-6 md:px-12 flex items-center justify-between">
-            
-            <!-- Logo + Brand Name -->
-            <a href="/" class="flex items-center gap-3 z-50 group">
-                <div class="shrink-0 rounded-full p-[2px] transition-all duration-300 group-hover:scale-105 shadow-[0_0_16px_rgba(212,175,55,0.25)]"
-                     style="background: linear-gradient(135deg, #d4af37, #e8729a, #a78bfa, #60a5fa, #34d399, #d4af37)">
-                    <div class="w-11 h-11 rounded-full overflow-hidden bg-[#0c0c14]">
-                        <img src="/assets/aistudio/image_d5bf9ebd.png"
-                             alt="Shumail's Studio Logo"
-                             class="w-full h-full object-cover scale-[1.12]"
-                             onerror="this.src='/assets/images/hero.png'">
-                    </div>
-                </div>
-                <div class="flex flex-col leading-tight">
-                    <span class="font-serif text-sm md:text-base tracking-widest text-primary font-semibold uppercase">
-                        Shumail's Studio
+    <!-- Header Matching Reference Picture 3 Exactly -->
+    <header id="main-header" class="header-ref-bar">
+        <div class="site-header-inner">
+
+            <!-- Brand Identity: Crest emblem + Two-line pure gold serif SHUMAIL'S STUDIO -->
+            <a href="/" class="header-ref-brand" aria-label="Shumail's Studio Home">
+                <span class="header-brand-logo-wrap" aria-hidden="true">
+                    <span class="header-brand-logo-inner">
+                        <img src="/assets/aistudio/image_d5bf9ebd.png" alt="" class="header-brand-logo-img">
                     </span>
-                    <span class="text-[9px] md:text-[10px] tracking-[0.25em] text-muted-foreground uppercase font-light">
-                        Premium Handcrafted Essentials
-                    </span>
-                </div>
+                </span>
+                <span class="header-brand-wordmark">
+                    <span class="header-brand-line1">SHUMAIL'S</span>
+                    <span class="header-brand-line2">STUDIO</span>
+                </span>
             </a>
 
-            <!-- Desktop Nav (Exact Original Layout) -->
-            <nav class="hidden md:flex items-center gap-7">
-                <a href="/" 
-                   class="text-xs tracking-wider uppercase transition-colors hover:text-primary ${cls('index','text-primary','text-muted-foreground')}">
-                    Home
+            <!-- Center Navigation: Home, Collections (dropdown), Shop, Bespoke Orders, Our Story, Contact us -->
+            <nav class="header-ref-nav" aria-label="Main Navigation">
+                <a href="/" class="header-ref-nav-item ${isHome ? 'is-active' : ''}">
+                    <span>Home</span>
+                    ${goldBar(isHome)}
                 </a>
 
-                <!-- Collections Dropdown -->
-                <div class="relative" id="collections-dropdown-wrap">
-                    <button id="collections-dropdown-btn" 
-                            class="flex items-center gap-1 text-xs tracking-wider uppercase transition-colors hover:text-primary ${clsIn(['collections', 'collection'],'text-primary','text-muted-foreground')}">
-                        <span>Collections</span>
-                        <i data-lucide="chevron-down" id="collections-chevron" class="w-3 h-3 transition-transform"></i>
+                <div class="relative">
+                    <button type="button"
+                            id="collections-dropdown-btn"
+                            aria-haspopup="true"
+                            aria-expanded="false"
+                            class="header-ref-nav-item ${isCollections ? 'is-active' : ''}">
+                        <span class="inline-flex items-center gap-1">
+                            <span>Collections</span>
+                            <i data-lucide="chevron-down" id="collections-chevron" class="w-3.5 h-3.5 transition-transform duration-200"></i>
+                        </span>
+                        ${goldBar(isCollections)}
                     </button>
-                    <div id="collections-dropdown-menu" 
-                         class="hidden absolute top-full mt-3 left-1/2 -translate-x-1/2 bg-background/95 backdrop-blur-md border border-border/50 rounded-sm shadow-lg min-w-[180px] py-2 z-50">
+                    <div id="collections-dropdown-menu" class="site-dropdown-menu hidden" role="menu">
                         ${cats.map(c => `
-                            <a href="/collection.html?id=${encodeURIComponent(c.id)}" 
-                               class="block px-5 py-2.5 text-xs tracking-widest uppercase text-muted-foreground hover:text-primary hover:bg-primary/5 transition-colors">
+                            <a href="/collection.html?id=${encodeURIComponent(c.id)}"
+                               role="menuitem"
+                               class="site-dropdown-item ${CURRENT === 'collection' && QUERY_ID === c.id ? 'is-all' : ''}">
                                 ${esc(c.name)}
                             </a>
                         `).join('')}
-                        <div class="border-t border-border/30 mt-2 pt-2">
-                            <a href="/collections.html" 
-                               class="block px-5 py-2.5 text-xs tracking-widest uppercase text-primary/70 hover:text-primary hover:bg-primary/5 transition-colors">
-                                View All
-                            </a>
-                        </div>
+                        <div class="my-1 border-t border-white/10"></div>
+                        <a href="/collections.html" role="menuitem" class="site-dropdown-item is-all">
+                            View All Collections →
+                        </a>
                     </div>
                 </div>
 
-                <a href="/custom-orders.html" 
-                   class="text-xs tracking-wider uppercase transition-all duration-300 hover:text-primary relative after:absolute after:bottom-[-4px] after:left-0 after:h-[1.5px] after:w-0 after:bg-gradient-to-r after:from-[#d4af37] after:via-[#e8729a] after:to-[#a78bfa] after:transition-all after:duration-500 hover:after:w-full ${cls('custom-orders','text-primary after:w-full','text-muted-foreground')}">
-                    Bespoke Orders
+                <a href="/collection.html?id=all" class="header-ref-nav-item ${isShopAll ? 'is-active' : ''}">
+                    <span>Shop</span>
+                    ${goldBar(isShopAll)}
                 </a>
 
-                <a href="/about.html" 
-                   class="text-xs tracking-wider uppercase transition-all duration-300 hover:text-primary relative after:absolute after:bottom-[-4px] after:left-0 after:h-[1.5px] after:w-0 after:bg-gradient-to-r after:from-[#d4af37] after:via-[#e8729a] after:to-[#a78bfa] after:transition-all after:duration-500 hover:after:w-full ${cls('about','text-primary after:w-full','text-muted-foreground')}">
-                    Our Story
+                <a href="/custom-orders.html" class="header-ref-nav-item ${isBespoke ? 'is-active' : ''}">
+                    <span>Bespoke Orders</span>
+                    ${goldBar(isBespoke)}
                 </a>
 
-                <a href="/contact.html" 
-                   class="text-xs tracking-wider uppercase transition-all duration-300 hover:text-primary relative after:absolute after:bottom-[-4px] after:left-0 after:h-[1.5px] after:w-0 after:bg-gradient-to-r after:from-[#d4af37] after:via-[#e8729a] after:to-[#a78bfa] after:transition-all after:duration-500 hover:after:w-full ${cls('contact','text-primary after:w-full','text-muted-foreground')}">
-                    Contact
+                <a href="/about.html" class="header-ref-nav-item ${isStory ? 'is-active' : ''}">
+                    <span>Our Story</span>
+                    ${goldBar(isStory)}
                 </a>
 
-                <!-- Cart Icon -->
-                <button data-action="open-cart" 
-                        class="relative text-muted-foreground hover:text-primary transition-all duration-300 hover:scale-125 active:scale-95 p-1" 
-                        aria-label="Open cart">
-                    <i data-lucide="shopping-bag" class="w-[18px] h-[18px]"></i>
-                    <span id="cart-badge" 
-                          class="hidden absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full text-[9px] font-bold flex items-center justify-center text-black leading-none" 
-                          style="background: linear-gradient(135deg, #d4af37, #e8729a)">
-                        0
-                    </span>
-                </button>
-
-                <a href="/custom-orders.html" 
-                   class="border border-primary/50 text-primary hover:bg-primary hover:text-primary-foreground transition-all duration-500 hover:scale-105 hover:shadow-[0_0_20px_rgba(212,175,55,0.5)] active:scale-95 tracking-widest uppercase text-[10px] px-4 py-2 rounded-sm">
-                    Commission
-                </a>
-
-                <!-- Admin Lock Shortcut -->
-                <a href="/admin/" title="Admin Portal" 
-                   class="text-muted-foreground/40 hover:text-primary transition-colors p-1">
-                    <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                <a href="/contact.html" class="header-ref-nav-item ${isContact ? 'is-active' : ''}">
+                    <span>Contact us</span>
+                    ${goldBar(isContact)}
                 </a>
             </nav>
 
-            <!-- Mobile & Tablet Controls (Visible on mobile/tablet) -->
-            <div class="md:hidden flex items-center gap-4 z-50">
-                <button data-action="open-cart" 
-                        class="relative text-muted-foreground hover:text-primary transition-all duration-300 hover:scale-125 active:scale-95 p-1" 
-                        aria-label="Open cart">
-                    <i data-lucide="shopping-bag" class="w-5 h-5"></i>
-                    <span id="cart-badge-mobile" 
-                          class="hidden absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full text-[9px] font-bold flex items-center justify-center text-black leading-none" 
-                          style="background: linear-gradient(135deg, #d4af37, #e8729a)">
-                        0
-                    </span>
+            <!-- Right Utility Controls: Search, Cart -->
+            <div class="header-ref-actions">
+                <button type="button"
+                        id="header-search-btn"
+                        data-action="open-search"
+                        class="header-ref-action-btn"
+                        title="Search Atelier"
+                        aria-label="Search creations">
+                    <i data-lucide="search" class="w-5 h-5"></i>
                 </button>
 
-                <button id="mobile-menu-toggle" class="text-foreground hover:text-primary transition-colors p-1" aria-label="Toggle Menu">
+                <button type="button"
+                        data-action="open-cart"
+                        class="header-ref-action-btn relative"
+                        aria-label="Open shopping cart">
+                    <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+                    <span id="cart-badge" class="hidden site-cart-badge">0</span>
+                </button>
+            </div>
+
+            <!-- Mobile Controls (< 768px): Cart + Menu Icon Right -->
+            <div class="site-mobile-controls">
+                <button type="button"
+                        data-action="open-cart"
+                        class="header-ref-action-btn relative"
+                        aria-label="Open cart">
+                    <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+                    <span id="cart-badge-mobile" class="hidden site-cart-badge">0</span>
+                </button>
+
+                <button id="mobile-menu-toggle"
+                        type="button"
+                        class="site-mobile-menu-btn"
+                        aria-label="Open navigation menu">
                     <i data-lucide="menu" id="menu-icon-open" class="w-6 h-6"></i>
                     <i data-lucide="x" id="menu-icon-close" class="w-6 h-6 hidden"></i>
                 </button>
@@ -251,110 +269,105 @@
         </div>
     </header>
 
-    <!-- Mobile Slide-over Drawer (Supreme Z-Index so it appears above all banners, hero & pictures) -->
-    <!-- Backdrop -->
-    <div id="mobile-backdrop" onclick="closeMobileMenu()" class="fixed inset-0 bg-black/85 z-[99998] backdrop-blur-md opacity-0 pointer-events-none transition-opacity duration-300"></div>
+    <!-- Full-Screen Mobile Slide-in Navigation Drawer (< 768px) -->
+    <div id="mobile-backdrop" onclick="closeMobileMenu()"></div>
 
-    <!-- Slide-over Menu Panel -->
-    <div id="mobile-menu" class="fixed top-0 right-0 h-full w-full max-w-sm sm:max-w-md bg-[#0a0a0d] border-l border-white/10 z-[99999] flex flex-col shadow-[0_0_80px_rgba(0,0,0,0.95)] translate-x-full transition-transform duration-300 ease-in-out">
-        
+    <div id="mobile-menu" class="translate-x-full">
         <!-- Drawer Header -->
-        <div class="flex items-center justify-between px-6 py-5 border-b border-white/10 shrink-0">
+        <div class="flex items-center justify-between px-6 py-4 border-b border-border/30 shrink-0">
             <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-full p-[1.5px]" style="background: linear-gradient(135deg, #d4af37, #e8729a, #60a5fa)">
-                    <div class="w-full h-full rounded-full overflow-hidden bg-[#0c0c14]">
-                        <img src="/assets/aistudio/image_d5bf9ebd.png" alt="Shumail's Studio" class="w-full h-full object-cover scale-[1.12]">
+                <div class="site-brand-crest">
+                    <div class="site-brand-crest-inner">
+                        <img src="/assets/aistudio/image_d5bf9ebd.png" alt="Shumail's Studio" class="site-brand-crest-img">
                     </div>
                 </div>
-                <h2 class="font-serif text-lg tracking-wide text-white">Shumail's Studio</h2>
+                <span class="site-brand-title">SHUMAIL'S STUDIO</span>
             </div>
-            <button type="button" id="mobile-menu-close-btn" onclick="closeMobileMenu()" class="text-gray-400 hover:text-white transition-colors p-2 -mr-2" aria-label="Close menu">
+            <button type="button" id="mobile-menu-close-btn" onclick="closeMobileMenu()" class="text-muted-foreground hover:text-foreground transition-colors p-2" aria-label="Close menu">
                 <i data-lucide="x" class="w-6 h-6"></i>
             </button>
         </div>
 
-        <!-- Drawer Content Navigation -->
-        <div class="flex-1 overflow-y-auto px-6 py-5 space-y-5">
-            <nav class="flex flex-col space-y-2">
-                
-                <!-- Home Link -->
-                <a href="/" class="flex items-center justify-between text-base font-serif tracking-wider uppercase text-white hover:text-[#d4af37] py-2.5 border-b border-white/5 transition-colors">
+        <!-- Drawer Links -->
+        <div class="flex-1 overflow-y-auto px-6 py-6 space-y-3">
+            <nav class="flex flex-col space-y-1">
+                <a href="/" class="flex items-center justify-between text-base font-serif tracking-widest uppercase ${isHome ? 'text-primary' : 'text-foreground'} hover:text-primary py-3 border-b border-border/20 transition-colors">
                     <span>Home</span>
-                    <i data-lucide="home" class="w-4 h-4 text-gray-500"></i>
+                    <i data-lucide="arrow-right" class="w-4 h-4 text-primary"></i>
                 </a>
 
-                <!-- Collections Accordion in Mobile Menu -->
-                <div class="py-2.5 border-b border-white/5 space-y-3">
-                    <div class="flex items-center justify-between text-xs uppercase tracking-widest text-[#d4af37] font-semibold">
+                <div class="py-3 border-b border-border/20 space-y-3">
+                    <div class="flex items-center justify-between text-base font-serif tracking-widest uppercase ${isCollections ? 'text-primary' : 'text-foreground'}">
                         <span>Collections</span>
-                        <a href="/collections.html" class="text-[10px] text-gray-400 hover:text-white uppercase tracking-wider">Explore All →</a>
+                        <a href="/collections.html" class="text-xs font-sans tracking-widest text-muted-foreground hover:text-foreground">View All →</a>
                     </div>
-                    
                     <div class="grid grid-cols-1 gap-2 pl-2">
                         ${cats.map(c => `
-                            <a href="/collection.html?id=${encodeURIComponent(c.id)}" 
-                               class="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-white/[0.03] hover:bg-white/[0.08] text-xs tracking-wider uppercase text-gray-300 hover:text-white transition-colors">
-                                <span class="w-1.5 h-1.5 rounded-full bg-[#d4af37]"></span>
+                            <a href="/collection.html?id=${encodeURIComponent(c.id)}"
+                               class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg ${CURRENT === 'collection' && QUERY_ID === c.id ? 'bg-[#d4af37]/15 text-primary border border-[#d4af37]/30' : 'bg-white/5 text-foreground'} hover:bg-white/10 text-xs tracking-widest uppercase transition-colors">
+                                <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
                                 <span>${esc(c.name)}</span>
                             </a>
                         `).join('')}
                     </div>
                 </div>
 
-                <!-- Main Pages -->
-                <a href="/custom-orders.html" class="flex items-center justify-between text-sm tracking-wider uppercase text-gray-200 hover:text-[#d4af37] py-2.5 border-b border-white/5 transition-colors">
+                <a href="/collection.html?id=all" class="flex items-center justify-between text-base font-serif tracking-widest uppercase ${isShopAll ? 'text-primary' : 'text-foreground'} hover:text-primary py-3 border-b border-border/20 transition-colors">
+                    <span>Shop All</span>
+                    <i data-lucide="shopping-bag" class="w-4 h-4 text-primary"></i>
+                </a>
+
+                <a href="/custom-orders.html" class="flex items-center justify-between text-base font-serif tracking-widest uppercase ${isBespoke ? 'text-primary' : 'text-foreground'} hover:text-primary py-3 border-b border-border/20 transition-colors">
                     <span>Bespoke Orders</span>
-                    <i data-lucide="sparkles" class="w-4 h-4 text-[#e8729a]"></i>
+                    <i data-lucide="sparkles" class="w-4 h-4 text-primary"></i>
                 </a>
 
-                <a href="/about.html" class="flex items-center justify-between text-sm tracking-wider uppercase text-gray-200 hover:text-[#d4af37] py-2.5 border-b border-white/5 transition-colors">
+                <a href="/about.html" class="flex items-center justify-between text-base font-serif tracking-widest uppercase ${isStory ? 'text-primary' : 'text-foreground'} hover:text-primary py-3 border-b border-border/20 transition-colors">
                     <span>Our Story</span>
-                    <i data-lucide="book-open" class="w-4 h-4 text-[#60a5fa]"></i>
+                    <i data-lucide="book-open" class="w-4 h-4 text-primary"></i>
                 </a>
 
-                <a href="/contact.html" class="flex items-center justify-between text-sm tracking-wider uppercase text-gray-200 hover:text-[#d4af37] py-2.5 border-b border-white/5 transition-colors">
-                    <span>Contact</span>
-                    <i data-lucide="send" class="w-4 h-4 text-[#34d399]"></i>
+                <a href="/contact.html" class="flex items-center justify-between text-base font-serif tracking-widest uppercase ${isContact ? 'text-primary' : 'text-foreground'} hover:text-primary py-3 border-b border-border/20 transition-colors">
+                    <span>Contact us</span>
+                    <i data-lucide="send" class="w-4 h-4 text-primary"></i>
                 </a>
 
-                <!-- Admin Link -->
-                <a href="/admin/" class="flex items-center justify-between text-xs uppercase tracking-widest text-[#d4af37]/80 hover:text-[#d4af37] py-2.5 transition-colors">
+                <a href="/admin/" class="flex items-center justify-between text-sm tracking-widest uppercase text-primary hover:text-foreground py-3 transition-colors">
                     <span class="flex items-center gap-2">
-                        <i data-lucide="shield-check" class="w-4 h-4 text-[#d4af37]"></i>
-                        Admin Suite
+                        <i data-lucide="user-circle" class="w-4 h-4 text-primary"></i>
+                        Account / Admin
                     </span>
-                    <span class="text-[10px] text-gray-500 font-mono">Secure</span>
+                    <span class="text-[10px] text-muted-foreground font-mono">Studio</span>
                 </a>
             </nav>
         </div>
 
-        <!-- Drawer Footer with Rainbow divider -->
-        <div class="border-t border-white/10 px-6 py-5 space-y-3 bg-[#0a0a0d] shrink-0">
-            <div class="w-full h-[1.5px] mb-2" style="background: linear-gradient(90deg, #d4af37, #e8729a, #a78bfa, #60a5fa, #34d399)"></div>
-
-            <a href="/custom-orders.html" 
-               class="block w-full py-3.5 text-center font-bold uppercase tracking-widest text-xs text-black transition-all active:scale-95 shadow-lg"
-               style="background: linear-gradient(135deg, #d4af37, #e8729a, #a78bfa)">
+        <!-- Pinned Commission Button at Bottom -->
+        <div class="border-t border-border/30 px-6 py-5 space-y-3 shrink-0" style="background:#07070b;">
+            <a href="/custom-orders.html" class="mobile-drawer-cta">
                 Commission Your Vision
             </a>
-            <p class="text-center text-[10px] text-gray-500 tracking-widest uppercase">Karachi, Pakistan • Global Shipping</p>
+            <p class="text-center text-[10px] text-muted-foreground tracking-widest uppercase">Karachi, Pakistan • Global Shipping</p>
         </div>
     </div>
-
     `;
   }
+
   function footerHTML() {
     return `<!-- Global Footer -->
-    <footer class="bg-secondary py-20 mt-24 border-t border-border/30">
+    <footer class="relative z-20 bg-secondary py-20 mt-24 border-t border-border/30">
         <div class="container mx-auto px-6 md:px-12 grid grid-cols-1 md:grid-cols-4 gap-12">
-            
             <div class="md:col-span-2">
                 <a href="/" class="flex items-center gap-4 mb-6 group w-fit">
-                    <div class="w-16 h-16 rounded-full overflow-hidden border-2 border-primary/60 group-hover:border-primary transition-colors shrink-0 bg-[#0c0c14]">
-                        <img src="/assets/aistudio/image_d5bf9ebd.png" 
-                             alt="Shumail's Studio" 
-                             class="w-full h-full object-cover scale-[1.12]"
-                             onerror="this.src='/assets/images/hero.png'">
+                    <div class="w-16 h-16 rounded-full p-[2.5px] shrink-0 shadow-[0_0_22px_rgba(212,175,55,0.28)] group-hover:shadow-[0_0_26px_rgba(232,114,154,0.45)] transition-all"
+                         style="background: linear-gradient(135deg, #d4af37, #e8729a, #a78bfa, #60a5fa, #34d399, #d4af37)">
+                        <div class="w-full h-full rounded-full overflow-hidden bg-[#0c0c14]">
+                            <img src="/assets/aistudio/image_d5bf9ebd.png"
+                                 alt="Shumail's Studio"
+                                 loading="lazy"
+                                 class="w-full h-full object-cover scale-[1.12]"
+                                 onerror="this.src='/assets/images/hero.png'">
+                        </div>
                     </div>
                     <div class="flex flex-col">
                         <span class="font-serif text-lg tracking-widest text-primary font-semibold uppercase leading-tight">
@@ -375,7 +388,6 @@
                     Global Shipping • Art without borders
                 </p>
             </div>
-
             <div>
                 <h4 class="font-serif text-base text-foreground mb-6 tracking-wider">Collections</h4>
                 <ul class="space-y-4">
@@ -385,7 +397,6 @@
                     <li><a href="/collection.html?id=jewelry" class="text-muted-foreground hover:text-primary transition-colors text-sm uppercase tracking-wider">Jewelry</a></li>
                 </ul>
             </div>
-
             <div>
                 <h4 class="font-serif text-base text-foreground mb-6 tracking-wider">Studio</h4>
                 <ul class="space-y-4">
@@ -395,9 +406,7 @@
                     <li><a href="/contact.html" class="text-muted-foreground hover:text-primary transition-colors text-sm uppercase tracking-wider">Contact</a></li>
                 </ul>
             </div>
-
         </div>
-
         <div class="container mx-auto px-6 md:px-12 mt-16 pt-8 border-t border-border/20 flex flex-col md:flex-row items-center justify-between">
             <p class="text-xs text-muted-foreground/60 tracking-wider">
                 © ${new Date().getFullYear()} Shumail's Studio. All rights reserved.
@@ -406,154 +415,95 @@
                 Crafted with reverence in Karachi, Pakistan.
             </p>
         </div>
-    </footer>
-
-    `;
+    </footer>`;
   }
+
   function cartHTML() {
     return `<!-- Cart Backdrop -->
 <div id="cart-backdrop" class="fixed inset-0 bg-black/60 z-40 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300"></div>
-
-<!-- Slide-over Drawer -->
 <div id="cart-drawer" class="fixed top-0 right-0 h-full w-full max-w-md bg-[#0f0f0f] border-l border-border/40 z-50 flex flex-col shadow-2xl translate-x-full transition-transform duration-300 ease-in-out">
-    
-    <!-- Header -->
     <div class="flex items-center justify-between px-6 py-5 border-b border-border/40">
         <div class="flex items-center gap-3">
             <i data-lucide="shopping-bag" class="w-5 h-5 text-primary"></i>
             <h2 class="font-serif text-lg tracking-wide text-foreground">Your Collection</h2>
-            <span id="cart-drawer-badge" class="hidden text-xs rounded-full px-2 py-0.5 font-medium text-black" style="background: linear-gradient(135deg, #d4af37, #e8729a)">
-                0
-            </span>
+            <span id="cart-drawer-badge" class="hidden text-xs rounded-full px-2 py-0.5 font-medium text-black" style="background: linear-gradient(135deg, #d4af37, #e8729a)">0</span>
         </div>
         <button id="cart-close-btn" class="text-muted-foreground hover:text-foreground transition-colors p-1" aria-label="Close cart">
             <i data-lucide="x" class="w-5 h-5"></i>
         </button>
     </div>
-
-    <!-- Items List -->
     <div class="flex-1 overflow-y-auto py-4 px-6 space-y-5">
-        <!-- Empty state -->
         <div id="cart-empty-state" class="flex flex-col items-center justify-center h-full text-center gap-4 py-20">
             <i data-lucide="shopping-bag" class="w-12 h-12 text-muted-foreground/30"></i>
             <p class="text-muted-foreground font-light text-sm">Your collection is empty.</p>
-            <button onclick="closeCart()" class="text-xs uppercase tracking-widest text-primary border-b border-primary pb-0.5 hover:opacity-80 transition-opacity">
-                Explore Collections
-            </button>
+            <button onclick="closeCart()" class="text-xs uppercase tracking-widest text-primary border-b border-primary pb-0.5 hover:opacity-80 transition-opacity">Explore Collections</button>
         </div>
-
-        <!-- Populated items -->
         <div id="cart-items-container" class="space-y-4"></div>
     </div>
-
-    <!-- Footer -->
     <div id="cart-drawer-footer" class="border-t border-border/40 px-6 py-6 space-y-4 bg-[#0c0c0c] hidden">
-        <!-- Rainbow divider -->
         <div class="w-full h-[1px]" style="background: linear-gradient(90deg, #d4af37, #e8729a, #a78bfa, #60a5fa, #34d399)"></div>
-
         <div class="flex items-center justify-between">
             <span class="text-sm uppercase tracking-widest text-muted-foreground">Order Total</span>
             <span id="cart-subtotal" class="font-serif text-2xl text-foreground">Rs. 0</span>
         </div>
-
-        <p class="text-xs text-muted-foreground font-light leading-relaxed">
-            Our team confirms your order within 24 hours. Free delivery across Karachi.
-        </p>
-
-        <!-- Confirm Order Button (primary) -->
+        <p class="text-xs text-muted-foreground font-light leading-relaxed">Our team confirms your order within 24 hours. Free delivery across Karachi.</p>
         <button onclick="openOrderModal()"
            class="w-full h-14 rounded-none text-sm tracking-widest uppercase font-semibold flex items-center justify-center gap-3 text-black transition-all hover:opacity-95 active:scale-[0.98]"
            style="background: linear-gradient(135deg, #d4af37, #e8729a, #a78bfa)">
             <i data-lucide="package-check" class="w-5 h-5"></i>
             <span>Confirm My Order</span>
         </button>
-
-        <!-- WhatsApp alternate -->
         <a id="cart-whatsapp-btn" href="#" target="_blank"
            class="w-full h-11 rounded-none text-xs tracking-widest uppercase font-semibold flex items-center justify-center gap-2 border border-[#25D366]/40 text-[#25D366] hover:bg-[#25D366]/10 transition-all">
             <i data-lucide="message-circle" class="w-4 h-4"></i>
             <span>Order via WhatsApp Instead</span>
         </a>
-
-        <button onclick="clearCart()" class="w-full text-xs uppercase tracking-widest text-muted-foreground hover:text-red-400 transition-colors py-1">
-            Clear Cart
-        </button>
+        <button onclick="clearCart()" class="w-full text-xs uppercase tracking-widest text-muted-foreground hover:text-red-400 transition-colors py-1">Clear Cart</button>
     </div>
-
 </div>
 
-<!-- ============================================================
-     ORDER CONFIRMATION MODAL
-     ============================================================ -->
 <div id="order-modal" class="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4 hidden">
-    <!-- Backdrop -->
     <div onclick="closeOrderModal()" class="absolute inset-0 bg-black/75 backdrop-blur-sm"></div>
-
-    <!-- Panel -->
     <div class="relative bg-[#0f0f0f] border border-white/10 w-full sm:max-w-lg sm:rounded-2xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden">
-
-        <!-- Modal Header -->
         <div class="px-6 pt-6 pb-4 border-b border-white/10 flex items-center justify-between shrink-0">
             <div>
                 <div class="h-[2px] w-10 mb-3" style="background: linear-gradient(90deg, #d4af37, #e8729a)"></div>
                 <h3 class="font-serif text-xl text-white tracking-wide">Confirm Your Order</h3>
-                <p class="text-xs text-gray-400 mt-1">We'll deliver it right to your door ✨</p>
+                <p class="text-xs text-gray-400 mt-1">We'll deliver it right to your door</p>
             </div>
-            <button onclick="closeOrderModal()" class="text-gray-500 hover:text-white transition p-1">
-                <i data-lucide="x" class="w-5 h-5"></i>
-            </button>
+            <button onclick="closeOrderModal()" class="text-gray-500 hover:text-white transition p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
-
-        <!-- Order Summary (compact) -->
-        <div id="modal-order-summary" class="px-6 py-3 bg-black/20 border-b border-white/5 text-xs text-gray-300 max-h-28 overflow-y-auto shrink-0">
-            <!-- filled by JS -->
-        </div>
-
-        <!-- Form -->
+        <div id="modal-order-summary" class="px-6 py-3 bg-black/20 border-b border-white/5 text-xs text-gray-300 max-h-28 overflow-y-auto shrink-0"></div>
         <form id="order-form" class="overflow-y-auto flex-1" onsubmit="submitOrder(event)">
             <div class="px-6 py-5 space-y-4">
-
                 <div class="grid grid-cols-2 gap-4">
                     <div class="col-span-2">
                         <label class="block text-[10px] uppercase tracking-widest text-gray-400 mb-1.5">Full Name *</label>
-                        <input type="text" id="order-name" required placeholder="e.g. Amna Malik"
-                               class="w-full bg-[#1a1a1a] border border-white/10 text-white text-sm px-4 py-3 focus:outline-none focus:border-[#d4af37] placeholder-gray-600 transition">
+                        <input type="text" id="order-name" required placeholder="e.g. Amna Malik" class="w-full bg-[#1a1a1a] border border-white/10 text-white text-sm px-4 py-3 focus:outline-none focus:border-[#d4af37] placeholder-gray-600 transition">
                     </div>
-
                     <div class="col-span-2 sm:col-span-1">
                         <label class="block text-[10px] uppercase tracking-widest text-gray-400 mb-1.5">Phone / WhatsApp *</label>
-                        <input type="tel" id="order-phone" required placeholder="+92 3XX XXXXXXX"
-                               class="w-full bg-[#1a1a1a] border border-white/10 text-white text-sm px-4 py-3 focus:outline-none focus:border-[#d4af37] placeholder-gray-600 transition">
+                        <input type="tel" id="order-phone" required placeholder="+92 3XX XXXXXXX" class="w-full bg-[#1a1a1a] border border-white/10 text-white text-sm px-4 py-3 focus:outline-none focus:border-[#d4af37] placeholder-gray-600 transition">
                     </div>
-
                     <div class="col-span-2 sm:col-span-1">
                         <label class="block text-[10px] uppercase tracking-widest text-gray-400 mb-1.5">City *</label>
-                        <input type="text" id="order-city" required placeholder="e.g. Karachi"
-                               class="w-full bg-[#1a1a1a] border border-white/10 text-white text-sm px-4 py-3 focus:outline-none focus:border-[#d4af37] placeholder-gray-600 transition">
+                        <input type="text" id="order-city" required placeholder="e.g. Karachi" class="w-full bg-[#1a1a1a] border border-white/10 text-white text-sm px-4 py-3 focus:outline-none focus:border-[#d4af37] placeholder-gray-600 transition">
                     </div>
-
                     <div class="col-span-2">
                         <label class="block text-[10px] uppercase tracking-widest text-gray-400 mb-1.5">Delivery Address *</label>
-                        <textarea id="order-address" required rows="2" placeholder="House/Flat no., Street, Area..."
-                                  class="w-full bg-[#1a1a1a] border border-white/10 text-white text-sm px-4 py-3 focus:outline-none focus:border-[#d4af37] placeholder-gray-600 transition resize-none"></textarea>
+                        <textarea id="order-address" required rows="2" placeholder="House/Flat no., Street, Area..." class="w-full bg-[#1a1a1a] border border-white/10 text-white text-sm px-4 py-3 focus:outline-none focus:border-[#d4af37] placeholder-gray-600 transition resize-none"></textarea>
                     </div>
-
                     <div class="col-span-2">
                         <label class="block text-[10px] uppercase tracking-widest text-gray-400 mb-1.5">Special Instructions <span class="text-gray-600">(optional)</span></label>
-                        <textarea id="order-notes" rows="2" placeholder="Any special requests, packaging notes, gift wrapping..."
-                                  class="w-full bg-[#1a1a1a] border border-white/10 text-white text-sm px-4 py-3 focus:outline-none focus:border-[#d4af37] placeholder-gray-600 transition resize-none"></textarea>
+                        <textarea id="order-notes" rows="2" placeholder="Any special requests, packaging notes, gift wrapping..." class="w-full bg-[#1a1a1a] border border-white/10 text-white text-sm px-4 py-3 focus:outline-none focus:border-[#d4af37] placeholder-gray-600 transition resize-none"></textarea>
                     </div>
                 </div>
-
             </div>
-
-            <!-- Modal Footer -->
             <div class="px-6 pb-6 space-y-3 shrink-0">
                 <div class="flex items-center justify-between py-2 border-t border-white/5">
                     <span class="text-xs text-gray-400 uppercase tracking-widest">Total</span>
                     <span id="modal-total" class="font-serif text-lg text-white"></span>
                 </div>
-
                 <button type="submit" id="order-submit-btn"
                         class="w-full h-14 rounded-none text-sm tracking-widest uppercase font-bold flex items-center justify-center gap-3 text-black transition-all hover:opacity-95 active:scale-[0.98]"
                         style="background: linear-gradient(135deg, #d4af37, #e8729a, #a78bfa)">
@@ -563,17 +513,12 @@
                 <p class="text-center text-[10px] text-gray-600">We'll confirm via WhatsApp or call within 24 hours</p>
             </div>
         </form>
-
     </div>
 </div>
 
-<!-- ============================================================
-     ORDER SUCCESS MODAL
-     ============================================================ -->
 <div id="order-success-modal" class="fixed inset-0 z-[70] flex items-center justify-center p-4 hidden">
     <div class="absolute inset-0 bg-black/80 backdrop-blur-sm"></div>
     <div class="relative bg-[#0f0f0f] border border-white/10 sm:rounded-2xl p-8 max-w-sm w-full text-center space-y-5 shadow-2xl">
-        <!-- Animated checkmark ring -->
         <div class="mx-auto w-20 h-20 rounded-full flex items-center justify-center" style="background: linear-gradient(135deg, #d4af37, #e8729a)">
             <div class="w-[74px] h-[74px] rounded-full bg-[#0f0f0f] flex items-center justify-center">
                 <i data-lucide="package-check" class="w-8 h-8 text-[#d4af37]"></i>
@@ -581,7 +526,7 @@
         </div>
         <div>
             <p class="text-[10px] uppercase tracking-widest text-[#d4af37] mb-1">Order Confirmed!</p>
-            <h3 class="font-serif text-2xl text-white">Shukria! 🌸</h3>
+            <h3 class="font-serif text-2xl text-white">Shukria!</h3>
             <p class="text-sm text-gray-400 mt-2 leading-relaxed">Your order has been received. We'll reach out within <strong class="text-white">24 hours</strong> to confirm your delivery.</p>
         </div>
         <div id="success-order-id" class="py-2 px-4 bg-white/5 border border-white/10 text-xs text-gray-300 font-mono"></div>
@@ -593,21 +538,39 @@
     </div>
 </div>
 
-<!-- Fly-to-cart animation element (injected dynamically) -->
 <div id="fly-item" class="fixed pointer-events-none z-[999] hidden">
     <div class="w-16 h-16 rounded-full overflow-hidden border-2 border-[#d4af37] shadow-2xl">
         <img id="fly-item-img" src="" alt="" class="w-full h-full object-cover">
     </div>
 </div>
 
-<!-- Add-to-cart toast -->
 <div id="cart-toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[80] hidden">
     <div class="flex items-center gap-3 bg-[#141414] border border-[#d4af37]/40 px-5 py-3 shadow-2xl text-sm text-white font-light">
         <i data-lucide="check" class="w-4 h-4 text-[#d4af37] shrink-0"></i>
         <span id="toast-text">Added to your collection</span>
     </div>
 </div>
-`;
+
+<!-- Studio Live Search Overlay -->
+<div id="studio-search-modal" class="fixed inset-0 z-[99990] hidden" role="dialog" aria-modal="true" aria-label="Search Shumail's Studio">
+    <div id="studio-search-backdrop" class="absolute inset-0 bg-black/80 backdrop-blur-md"></div>
+    <div class="relative max-w-2xl mx-auto mt-20 sm:mt-24 px-4">
+        <div class="bg-[#0d0d13] border border-[#d4af37]/35 shadow-2xl overflow-hidden rounded-lg">
+            <div class="flex items-center gap-3 px-4 py-3.5 border-b border-white/10">
+                <i data-lucide="search" class="w-5 h-5 text-[#e5be63] shrink-0"></i>
+                <input id="studio-search-input"
+                       type="search"
+                       autocomplete="off"
+                       placeholder="Search resin art, scented candles, jewelry, vinyl stickers..."
+                       class="w-full bg-transparent text-white placeholder-gray-400 text-sm sm:text-base focus:outline-none">
+                <button type="button" id="studio-search-close" class="text-gray-400 hover:text-white p-1" aria-label="Close search">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="studio-search-results" class="max-h-[60vh] overflow-y-auto divide-y divide-white/5 p-2"></div>
+        </div>
+    </div>
+</div>`;
   }
 
   function runSplash() {
@@ -625,18 +588,171 @@
     }, 2000);
   }
 
-  async function mountLayout() {
-    let cats = [];
-    try { cats = await getCategories(); } catch (e) {}
+  let pageRevealed = false;
+  let revealSafetyTimer = 0;
+
+  function getNavProgressBar() {
+    let bar = document.getElementById('studio-nav-progress');
+    if (!bar && document.body) {
+      bar = document.createElement('div');
+      bar.id = 'studio-nav-progress';
+      bar.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(bar);
+    }
+    return bar;
+  }
+
+  function revealPage() {
+    if (pageRevealed) return;
+    pageRevealed = true;
+    clearTimeout(revealSafetyTimer);
+    try { sessionStorage.removeItem('studio_nav_transition'); } catch (e) {}
+
+    const bar = document.getElementById('studio-nav-progress');
+    if (bar && bar.classList.contains('is-active')) {
+      bar.style.width = '100%';
+      setTimeout(() => {
+        bar.classList.remove('is-active');
+        bar.style.width = '0%';
+      }, 220);
+    }
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        document.documentElement.classList.remove('page-entering', 'is-page-leaving');
+      });
+    });
+  }
+
+  function markPageReady() {
+    revealPage();
+  }
+
+  function initSmoothNavigation() {
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
+    let navigating = false;
+
+    document.addEventListener('click', (e) => {
+      if (navigating || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (e.target.closest('[data-open-3d-inspect], [data-action], [data-cart], [data-scroll-target]')) return;
+
+      const link = e.target.closest('a[href]');
+      if (!link || link.hasAttribute('download')) return;
+      const target = (link.getAttribute('target') || '').trim().toLowerCase();
+      if (target && target !== '_self') return;
+
+      const rawHref = (link.getAttribute('href') || '').trim();
+      if (!rawHref || rawHref.startsWith('#') || /^(mailto:|tel:|javascript:)/i.test(rawHref)) return;
+
+      let dest;
+      try {
+        dest = new URL(link.href, location.href);
+      } catch {
+        return;
+      }
+      if (dest.origin !== location.origin) return;
+
+      // Same-page hash links should scroll smoothly without page reload transition
+      if (dest.pathname === location.pathname && dest.search === location.search && dest.hash) {
+        return;
+      }
+
+      e.preventDefault();
+      navigating = true;
+
+      try {
+        sessionStorage.setItem('studio_nav_transition', String(Date.now()));
+      } catch (err) {}
+
+      if (reduced) {
+        window.location.assign(dest.href);
+        return;
+      }
+
+      const bar = getNavProgressBar();
+      if (bar) {
+        bar.style.width = '0%';
+        bar.classList.add('is-active');
+        requestAnimationFrame(() => {
+          bar.style.width = '78%';
+        });
+      }
+
+      document.body.style.overflow = '';
+      document.documentElement.classList.add('is-page-leaving');
+
+      setTimeout(() => {
+        window.location.assign(dest.href);
+      }, 185);
+
+      // Fail-safe reset if browser cancels navigation
+      setTimeout(() => {
+        navigating = false;
+        document.documentElement.classList.remove('is-page-leaving');
+      }, 2500);
+    });
+
+    // Always restore clean visible state when restored via Back/Forward cache (bfcache)
+    window.addEventListener('pageshow', () => {
+      navigating = false;
+      document.documentElement.classList.remove('is-page-leaving', 'page-entering');
+      document.body.style.overflow = '';
+      const bar = document.getElementById('studio-nav-progress');
+      if (bar) {
+        bar.classList.remove('is-active');
+        bar.style.width = '0%';
+      }
+    });
+  }
+
+  function mountLayout() {
+    const initialCats = getCachedCategories();
     const top = document.getElementById('site-header');
     const bot = document.getElementById('site-footer');
-    if (top) top.outerHTML = headerHTML(cats);
+    if (top) top.outerHTML = headerHTML(initialCats);
     if (bot) bot.outerHTML = footerHTML() + cartHTML();
     if (window.lucide) window.lucide.createIcons();
     runSplash();
+    initSmoothNavigation();
     document.dispatchEvent(new Event('layout:ready'));
+
+    const isAsyncPage = ['home', 'collections', 'collection', 'product'].includes(document.body?.dataset?.page || '');
+    if (!isAsyncPage) {
+      revealPage();
+    } else {
+      revealSafetyTimer = setTimeout(revealPage, 550);
+    }
+
+    // Quietly refresh cached categories in background for subsequent page loads
+    getCategories().then((freshCats) => {
+      if (!Array.isArray(freshCats) || !freshCats.length) return;
+      const menu = document.getElementById('collections-dropdown-menu');
+      if (!menu) return;
+      const itemsHtml = freshCats.map(c => `
+        <a href="/collection.html?id=${encodeURIComponent(c.id)}"
+           role="menuitem"
+           class="site-dropdown-item ${CURRENT === 'collection' && QUERY_ID === c.id ? 'is-all' : ''}">
+            ${esc(c.name)}
+        </a>`).join('') +
+        `<div class="my-1 border-t border-white/10"></div>
+        <a href="/collections.html" role="menuitem" class="site-dropdown-item is-all">
+            View All Collections →
+        </a>`;
+      menu.innerHTML = itemsHtml;
+    }).catch(() => {});
   }
 
+  // Hidden Desktop Admin Portal shortcut: Ctrl + Shift + S (or Cmd + Shift + S on macOS)
+  document.addEventListener('keydown', (e) => {
+    const isS = (e.key && e.key.toLowerCase() === 's') || e.code === 'KeyS';
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && isS) {
+      e.preventDefault();
+      try { sessionStorage.setItem('studio_nav_transition', String(Date.now())); } catch (err) {}
+      document.documentElement.classList.add('is-page-leaving');
+      setTimeout(() => { window.location.assign('/admin/'); }, 140);
+    }
+  });
+
   document.addEventListener('DOMContentLoaded', mountLayout);
-  window.SB = { esc, formatPrice, mediaUrl, getProducts, getCategories, WHATSAPP, mountLayout };
+  window.SB = { esc, formatPrice, mediaUrl, getProducts, getCategories, getCovers, WHATSAPP, mountLayout, markPageReady };
 })();

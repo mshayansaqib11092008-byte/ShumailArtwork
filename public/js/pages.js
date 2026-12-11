@@ -1,7 +1,7 @@
 /* Shizz Bliss — client-side page renderers (replace the PHP loops). */
 (function () {
   'use strict';
-  const { esc, formatPrice, mediaUrl, getProducts, getCategories } = window.SB;
+  const { esc, formatPrice, mediaUrl, getProducts, getCategories, getCovers } = window.SB;
 
   const CAT_ACCENT = {
     'resin-art': { color: '#e8729a', glow: 'rgba(232,114,154,0.25)' },
@@ -52,8 +52,14 @@
 </div>`;
   }
 
-  // One delegated handler for every "+ Cart" button (replaces inline onclick with PHP json_encode)
+  // Smooth scroll buttons (prevents location.hash changes from reloading preview routes)
   document.addEventListener('click', (e) => {
+    const scrollBtn = e.target.closest('[data-scroll-target]');
+    if (scrollBtn) {
+      const target = document.getElementById(scrollBtn.getAttribute('data-scroll-target'));
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
     const btn = e.target.closest('[data-cart]');
     if (!btn) return;
     try { window.addToCart(JSON.parse(btn.getAttribute('data-cart')), 1, btn); } catch (err) { console.error(err); }
@@ -61,9 +67,23 @@
 
   /* ---------- Home ---------- */
   async function renderHome() {
-    const [cats, products] = await Promise.all([getCategories(), getProducts()]);
+    const [cats, products, covers] = await Promise.all([
+      getCategories(),
+      getProducts(),
+      typeof getCovers === 'function' ? getCovers().catch(() => null) : Promise.resolve(null),
+    ]);
+    if (covers) {
+      const desktopSource = document.querySelector('.hero-atelier-picture source');
+      const mobileImg = $('hero-atelier-img');
+      if (desktopSource && covers.homeDesktopHero && desktopSource.getAttribute('srcset') !== covers.homeDesktopHero) {
+        desktopSource.setAttribute('srcset', mediaUrl(covers.homeDesktopHero));
+      }
+      if (mobileImg && covers.homeMobileHero && mobileImg.getAttribute('src') !== covers.homeMobileHero) {
+        mobileImg.setAttribute('src', mediaUrl(covers.homeMobileHero));
+      }
+    }
     $('promises').innerHTML = PROMISES.map((p) => `
-      <div class="flex flex-col items-center pt-8 md:pt-0">
+      <div class="promise-card-item">
         <span class="font-serif italic text-2xl mb-4" style="color:${p.color}">${p.numeral}</span>
         <div class="w-8 h-[2px] rounded-full mb-5" style="background:${p.color}"></div>
         <h3 class="uppercase tracking-widest text-sm mb-4 text-foreground">${p.label}</h3>
@@ -74,7 +94,7 @@
       const a = CAT_ACCENT[c.id] || DEFAULT_ACCENT;
       return `
       <a href="/collection.html?id=${encodeURIComponent(c.id)}" class="group relative overflow-hidden aspect-[4/3] bg-muted block">
-        <img src="${esc(mediaUrl(c.image))}" alt="${esc(c.name)}" class="absolute inset-0 w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" onerror="${HERO_ERR}">
+        <img src="${esc(mediaUrl(c.image))}" alt="${esc(c.name)}" loading="lazy" class="absolute inset-0 w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" onerror="${HERO_ERR}">
         <div class="absolute inset-0 opacity-80 group-hover:opacity-90 transition-opacity duration-500" style="background:linear-gradient(to top, rgba(0,0,0,0.9) 0%, ${a.glow} 60%, transparent 100%)"></div>
         <div class="absolute bottom-0 left-0 w-full h-[3px] scale-x-0 group-hover:scale-x-100 transition-transform duration-500 origin-left" style="background:${a.color}"></div>
         <div class="absolute inset-0 p-8 flex flex-col justify-end translate-y-4 group-hover:translate-y-0 transition-transform duration-500">
@@ -122,16 +142,147 @@
     }).join('');
   }
 
-  /* ---------- Single collection ---------- */
+  /* ---------- Single collection or Shop All ---------- */
   async function renderCollection() {
-    const id = new URLSearchParams(location.search).get('id') || '';
-    const [cats, products] = await Promise.all([getCategories(), getProducts()]);
-    const cat = cats.find((c) => c.id === id);
-    if (!cat) { location.replace('/collections.html'); return; }
-    document.title = cat.name + " | Shumail's Studio";
-    $('cat-name').textContent = cat.name;
-    $('cat-desc').textContent = cat.description;
-    const list = products.filter((p) => (p.categoryId || '') === id);
+    const id = new URLSearchParams(location.search).get('id') || 'all';
+    const [cats, products, covers] = await Promise.all([
+      getCategories(),
+      getProducts(),
+      typeof getCovers === 'function' ? getCovers().catch(() => null) : Promise.resolve(null),
+    ]);
+    const isAll = id === 'all';
+    const cat = isAll ? null : cats.find((c) => c.id === id);
+    if (!isAll && !cat) { location.replace('/collections.html'); return; }
+    document.title = (isAll ? 'Shop All Pieces' : cat.name) + " | Shumail's Studio";
+    $('cat-name').textContent = isAll ? 'Shop All Creations' : cat.name;
+    const descText = isAll
+      ? 'Explore our complete artisanal catalog — sculptural candles, resin art, calligraphic vinyl stickers, and heirloom jewelry.'
+      : cat.description;
+    $('cat-desc').textContent = descText;
+
+    const HERO_BANNERS = {
+      'resin-art': {
+        ariaLabel: 'Resin Collection Hero Banner',
+        bannerClass: 'resin-hero-banner',
+        desktopImg: mediaUrl(covers?.resinArtDesktopBanner || '/assets/aistudio/Gemini_Generated_Image_katsf9katsf9kats_d60b4c70.jpg'),
+        mobileImg: mediaUrl(covers?.resinArtMobileBanner || '/assets/aistudio/image_8a547dd0.png'),
+        alt: "Shumail's Studio Resin Collection Showcase",
+        kicker: 'RESIN ATELIER',
+        titleTop: 'Resin',
+        titleScript: 'Masterpieces',
+        subtitle: 'Crystal-clear resin infused with time, botanicals &amp; gold.',
+        ctaText: 'EXPLORE RESIN COLLECTION',
+        subbarLabel: 'Resin Masterpieces',
+      },
+      'scented-candles': {
+        ariaLabel: 'Scented Candles Collection Hero Banner',
+        bannerClass: 'resin-hero-banner',
+        desktopImg: mediaUrl(covers?.scentedCandlesDesktopBanner || '/assets/aistudio/Gemini_Generated_Image_ta86xxta86xxta86_b48c7dc8.jpeg'),
+        mobileImg: mediaUrl(covers?.scentedCandlesMobileBanner || '/assets/aistudio/Gemini_Generated_Image_8529hr8529hr8529_a6cc5455.jpeg'),
+        alt: "Shumail's Studio Scented Candles Collection Showcase",
+        kicker: 'CANDLE ATELIER',
+        titleTop: 'Scented',
+        titleScript: 'Candles',
+        subtitle: 'Sculptural soy wax infused with botanicals, warmth &amp; gold.',
+        ctaText: 'EXPLORE CANDLE COLLECTION',
+        subbarLabel: 'Scented Candles',
+      },
+      'vinyl-stickers': {
+        ariaLabel: 'Vinyl Stickers Collection Hero Banner',
+        bannerClass: 'resin-hero-banner',
+        desktopImg: mediaUrl(covers?.vinylStickersDesktopBanner || '/assets/aistudio/Gemini_Generated_Image_vm3v9evm3v9evm3v_9b7bc5dd.jpeg'),
+        mobileImg: mediaUrl(covers?.vinylStickersMobileBanner || '/assets/aistudio/image_b571b6ff.png'),
+        alt: "Shumail's Studio Vinyl Stickers Collection Showcase",
+        kicker: 'VINYL ATELIER',
+        titleTop: 'Vinyl',
+        titleScript: 'Stickers',
+        subtitle: 'Weatherproof calligraphic decals crafted with gold foil &amp; bold precision.',
+        ctaText: 'EXPLORE VINYL STICKERS',
+        subbarLabel: 'Vinyl Stickers',
+      },
+      'jewelry': {
+        ariaLabel: 'Jewelry Collection Hero Banner',
+        bannerClass: 'resin-hero-banner',
+        desktopImg: mediaUrl(covers?.jewelryDesktopBanner || '/assets/aistudio/Gemini_Generated_Image_1rkmrt1rkmrt1rkm_94ee73fb.jpeg'),
+        mobileImg: mediaUrl(covers?.jewelryMobileBanner || '/assets/aistudio/Gemini_Generated_Image_rpl3ubrpl3ubrpl3_0c1562d0.jpeg'),
+        alt: "Shumail's Studio Jewelry Collection Showcase",
+        kicker: 'JEWELRY ATELIER',
+        titleTop: 'Artisanal',
+        titleScript: 'Jewelry',
+        subtitle: 'Heirloom beads, luminous pearls &amp; gold accents crafted by hand.',
+        ctaText: 'EXPLORE JEWELRY COLLECTION',
+        subbarLabel: 'Artisanal Jewelry',
+      },
+    };
+
+    const bannerCfg = HERO_BANNERS[id];
+    const customBanner = $('collection-custom-banner');
+    const defaultHeader = $('collection-default-header');
+    const subbar = $('collection-subbar');
+    const resinSubbar = $('resin-grid-subbar');
+    const resinSubbarLabel = $('resin-grid-subbar-label');
+
+    if (bannerCfg && customBanner) {
+      if (defaultHeader) defaultHeader.classList.add('hidden');
+      if (subbar) subbar.classList.add('hidden');
+      if (resinSubbar) resinSubbar.classList.remove('hidden');
+      if (resinSubbarLabel) resinSubbarLabel.textContent = bannerCfg.subbarLabel;
+      customBanner.innerHTML = `
+        <section class="${bannerCfg.bannerClass}" aria-label="${bannerCfg.ariaLabel}">
+          <picture class="resin-hero-picture">
+            <source media="(min-width: 768px)" srcset="${bannerCfg.desktopImg}">
+            <img src="${bannerCfg.mobileImg}"
+                 alt="${bannerCfg.alt}"
+                 class="resin-hero-img">
+          </picture>
+          <div class="resin-hero-scrim" aria-hidden="true"></div>
+          <div class="resin-hero-content">
+            <div class="hero-atelier-kicker hero-stagger-1">
+              <span class="hero-rule" aria-hidden="true"></span>
+              <span>${bannerCfg.kicker}</span>
+              <span class="hero-rule" aria-hidden="true"></span>
+            </div>
+            <h1 class="resin-hero-heading hero-stagger-2">
+              <span class="resin-heading-top">${bannerCfg.titleTop}</span>
+              <span class="resin-heading-script">
+                ${bannerCfg.titleScript}<span class="hero-sparkle-glow" aria-hidden="true"></span>
+              </span>
+            </h1>
+            <div class="hero-diamond-divider hero-stagger-3" aria-hidden="true">
+              <span></span><i></i><span></span><i></i><span></span>
+            </div>
+            <p class="resin-hero-subtitle hero-stagger-3">
+              ${bannerCfg.subtitle}
+            </p>
+            <div class="hero-cta-row hero-stagger-4">
+              <button type="button"
+                      data-scroll-target="resin-collection-grid"
+                      class="resin-btn-primary">
+                <span>${bannerCfg.ctaText}</span>
+                <i data-lucide="arrow-right" class="w-4 h-4 shrink-0"></i>
+              </button>
+              <a href="/custom-orders.html" class="resin-btn-secondary">
+                COMMISSION YOUR VISION
+              </a>
+            </div>
+          </div>
+          <div class="resin-scroll-wrap">
+            <button type="button" data-scroll-target="resin-collection-grid" class="hero-scroll-cue group" aria-label="Scroll to explore products">
+              <span class="hero-scroll-label">SCROLL TO EXPLORE</span>
+              <span class="hero-scroll-chevron-box">
+                <i data-lucide="chevron-down" class="w-4 h-4 text-[#e5be63] hero-scroll-chevron"></i>
+              </span>
+            </button>
+          </div>
+        </section>`;
+    } else if (defaultHeader) {
+      defaultHeader.classList.remove('hidden');
+      if (customBanner) customBanner.innerHTML = '';
+      if (subbar) subbar.classList.add('hidden');
+      if (resinSubbar) resinSubbar.classList.add('hidden');
+    }
+
+    const list = isAll ? products : products.filter((p) => (p.categoryId || '') === id);
     $('cat-products').innerHTML = list.length
       ? `<div class="eco-product-grid">${list.map(productCard).join('')}</div>`
       : '<div class="text-center py-20"><p class="text-muted-foreground font-light">No pieces currently available in this collection.</p></div>';
@@ -272,5 +423,15 @@
 
   const page = document.body.dataset.page;
   const fn = { home: renderHome, collections: renderCollections, collection: renderCollection, product: renderProduct }[page];
-  if (fn) onReady(() => fn().catch((err) => console.error('Page render failed', err)));
+  if (fn) {
+    onReady(() => {
+      Promise.resolve(fn())
+        .catch((err) => console.error('Page render failed', err))
+        .finally(() => {
+          if (window.SB && typeof window.SB.markPageReady === 'function') {
+            window.SB.markPageReady();
+          }
+        });
+    });
+  }
 })();

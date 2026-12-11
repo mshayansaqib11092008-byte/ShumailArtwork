@@ -9,18 +9,48 @@ export const json = (data, status = 200, extra = {}) =>
     headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...extra },
   });
 
-/* ---- Admin auth: password lives in the ADMIN_PASSWORD env var; sessions are signed tokens ---- */
-const password = () => process.env.ADMIN_PASSWORD || "Mssa_sssss"; // <- set ADMIN_PASSWORD in Netlify to override!
-const secret = () => process.env.SESSION_SECRET || password() + "::shizz-session";
+const EPHEMERAL_SECRET = crypto.randomBytes(32).toString("hex");
+const envPassword = () => String(process.env.ADMIN_PASSWORD || "").trim();
+const secret = () => String(process.env.SESSION_SECRET || "").trim() || EPHEMERAL_SECRET;
 
 const sign = (payload) => crypto.createHmac("sha256", secret()).update(payload).digest("base64url");
 
 export function safeEqual(a, b) {
-  const x = Buffer.from(String(a)), y = Buffer.from(String(b));
-  return x.length === y.length && crypto.timingSafeEqual(x, y);
+  const x = crypto.createHash("sha256").update(String(a)).digest();
+  const y = crypto.createHash("sha256").update(String(b)).digest();
+  return crypto.timingSafeEqual(x, y);
 }
 
-export const checkPassword = (p) => safeEqual(p || "", password());
+export function hashPassword(plain, salt = crypto.randomBytes(16).toString("hex")) {
+  const hash = crypto.scryptSync(String(plain), salt, 64).toString("hex");
+  return { salt, hash };
+}
+
+export function verifyScryptHash(plain, record) {
+  if (!record || !record.salt || !record.hash) return false;
+  const derived = crypto.scryptSync(String(plain || ""), record.salt, 64);
+  const stored = Buffer.from(String(record.hash), "hex");
+  return derived.length === stored.length && crypto.timingSafeEqual(derived, stored);
+}
+
+export async function getAuthMode() {
+  if (envPassword()) return { configured: true, mode: "env" };
+  try {
+    const claimed = await store().get("admin-auth", { type: "json" });
+    if (claimed && claimed.salt && claimed.hash) {
+      return { configured: true, mode: "claimed", record: claimed };
+    }
+  } catch (e) {}
+  return { configured: false, mode: "unclaimed", record: null };
+}
+
+export async function checkPassword(p) {
+  const envPw = envPassword();
+  if (envPw) return safeEqual(p || "", envPw);
+  const { record } = await getAuthMode();
+  if (!record) return false;
+  return verifyScryptHash(p || "", record);
+}
 
 export function makeToken(hours = 12) {
   const exp = Date.now() + hours * 3600 * 1000;
