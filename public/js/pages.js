@@ -4,17 +4,17 @@
   const { esc, formatPrice, mediaUrl, getProducts, getCategories, getCovers } = window.SB;
 
   const CAT_ACCENT = {
-    'resin-art': { color: '#e8729a', glow: 'rgba(232,114,154,0.25)' },
-    'scented-candles': { color: '#fbbf24', glow: 'rgba(251,191,36,0.20)' },
-    'vinyl-stickers': { color: '#60a5fa', glow: 'rgba(96,165,250,0.20)' },
-    'jewelry': { color: '#a78bfa', glow: 'rgba(167,139,250,0.22)' },
-    'creators-studio': { color: '#34d399', glow: 'rgba(52,211,153,0.18)' },
+    'resin-art': { color: '#e879f9', glow: 'rgba(232,121,249,0.25)' },
+    'scented-candles': { color: '#f5b841', glow: 'rgba(245,184,65,0.22)' },
+    'vinyl-stickers': { color: '#22d3ee', glow: 'rgba(34,211,238,0.22)' },
+    'jewelry': { color: '#8b5cf6', glow: 'rgba(139,92,246,0.24)' },
+    'creators-studio': { color: '#38bdf8', glow: 'rgba(56,189,248,0.20)' },
   };
-  const DEFAULT_ACCENT = { color: '#d4af37', glow: 'rgba(212,175,55,0.2)' };
+  const DEFAULT_ACCENT = { color: '#38bdf8', glow: 'rgba(56,189,248,0.22)' };
   const PROMISES = [
-    { numeral: 'I.', label: 'Global Shipping', text: 'Art without borders. Delivering our masterpieces safely to discerning collectors worldwide.', color: '#e8729a' },
-    { numeral: 'II.', label: 'Bespoke Custom Orders', text: 'Every vision deserves its own masterpiece. Commission works tailored to your space and soul.', color: '#60a5fa' },
-    { numeral: 'III.', label: 'Hand-crafted Quality', text: 'Made by hand, made to last generations. Unhurried, tactile, and deeply rare craftsmanship.', color: '#34d399' },
+    { numeral: 'I.', label: 'Global Shipping', text: 'Art without borders. Delivering our masterpieces safely to discerning collectors worldwide.', color: '#22d3ee' },
+    { numeral: 'II.', label: 'Bespoke Custom Orders', text: 'Every vision deserves its own masterpiece. Commission works tailored to your space and soul.', color: '#e879f9' },
+    { numeral: 'III.', label: 'Hand-crafted Quality', text: 'Made by hand, made to last generations. Unhurried, tactile, and deeply rare craftsmanship.', color: '#f1f5f9' },
   ];
 
   const $ = (id) => document.getElementById(id);
@@ -28,7 +28,7 @@
     const badge = p.isCustom ? 'Bespoke' : (p.video ? 'Video' : 'Artisan');
     const href = '/product.html?id=' + encodeURIComponent(p.id);
     return `
-<div class="eco-product-card group">
+<div class="eco-product-card group" data-reveal data-tilt="subtle">
   <div class="eco-img-box">
     <span class="eco-badge-pill">${badge}</span>
     <a href="${href}" class="block w-full h-full">
@@ -38,9 +38,10 @@
     <div class="eco-gradient-line"></div>
   </div>
   <div class="flex items-center gap-1 sm:gap-1.5 mb-1.5 sm:mb-2 px-0.5">
-    <span class="eco-swatch-dot" style="background:#d4af37;" title="Artisan Gold"></span>
-    <span class="eco-swatch-dot" style="background:#e8729a;" title="Rose Blush"></span>
-    <span class="eco-swatch-dot" style="background:#60a5fa;" title="Celestial Blue"></span>
+    <span class="eco-swatch-dot" style="background:linear-gradient(135deg,#0f172a,#64748b);" title="Obsidian Chrome"></span>
+    <span class="eco-swatch-dot" style="background:#22d3ee;" title="Iridescent Cyan"></span>
+    <span class="eco-swatch-dot" style="background:#e879f9;" title="Prism Magenta"></span>
+    <span class="eco-swatch-dot" style="background:#e5be63;" title="Champagne Gold"></span>
   </div>
   <a href="${href}" class="block mb-1 sm:mb-1.5 px-0.5 flex-1"><h3 class="eco-title">${esc(p.name)}</h3></a>
   <div class="flex items-center justify-between pt-1.5 sm:pt-2 border-t border-white/5 mt-auto px-0.5">
@@ -75,38 +76,48 @@
     if (covers) {
       const desktopSource = document.querySelector('.hero-atelier-picture source');
       const mobileImg = $('hero-atelier-img');
-      if (desktopSource && covers.homeDesktopHero && desktopSource.getAttribute('srcset') !== covers.homeDesktopHero) {
-        desktopSource.setAttribute('srcset', mediaUrl(covers.homeDesktopHero));
+      if (desktopSource && covers.homeDesktopHero) {
+        const nextDesktop = mediaUrl(covers.homeDesktopHero);
+        if (desktopSource.getAttribute('srcset') !== nextDesktop) {
+          desktopSource.setAttribute('srcset', nextDesktop);
+        }
       }
-      if (mobileImg && covers.homeMobileHero && mobileImg.getAttribute('src') !== covers.homeMobileHero) {
-        mobileImg.setAttribute('src', mediaUrl(covers.homeMobileHero));
+      if (mobileImg && covers.homeMobileHero) {
+        const nextMobile = mediaUrl(covers.homeMobileHero);
+        if (mobileImg.getAttribute('src') !== nextMobile) {
+          mobileImg.setAttribute('src', nextMobile);
+        }
       }
     }
-    $('promises').innerHTML = PROMISES.map((p) => `
-      <div class="promise-card-item">
+    $('promises').innerHTML = PROMISES.map((p, idx) => `
+      <div class="promise-card-item" data-reveal style="--reveal-delay:${idx * 75}ms">
         <span class="font-serif italic text-2xl mb-4" style="color:${p.color}">${p.numeral}</span>
         <div class="w-8 h-[2px] rounded-full mb-5" style="background:${p.color}"></div>
         <h3 class="uppercase tracking-widest text-sm mb-4 text-foreground">${p.label}</h3>
         <p class="text-muted-foreground font-light text-sm max-w-xs mx-auto">${p.text}</p>
       </div>`).join('');
 
-    $('home-categories').innerHTML = cats.map((c) => {
-      const a = CAT_ACCENT[c.id] || DEFAULT_ACCENT;
+    $('home-categories').innerHTML = cats.map((c, idx) => {
       return `
-      <a href="/collection.html?id=${encodeURIComponent(c.id)}" class="group relative overflow-hidden aspect-[4/3] bg-muted block">
-        <img src="${esc(mediaUrl(c.image))}" alt="${esc(c.name)}" loading="lazy" class="absolute inset-0 w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" onerror="${HERO_ERR}">
-        <div class="absolute inset-0 opacity-80 group-hover:opacity-90 transition-opacity duration-500" style="background:linear-gradient(to top, rgba(0,0,0,0.9) 0%, ${a.glow} 60%, transparent 100%)"></div>
-        <div class="absolute bottom-0 left-0 w-full h-[3px] scale-x-0 group-hover:scale-x-100 transition-transform duration-500 origin-left" style="background:${a.color}"></div>
-        <div class="absolute inset-0 p-8 flex flex-col justify-end translate-y-4 group-hover:translate-y-0 transition-transform duration-500">
-          <h3 class="text-2xl font-serif text-foreground mb-2">${esc(c.name)}</h3>
-          <p class="text-muted-foreground text-sm font-light mb-4 max-w-md opacity-0 group-hover:opacity-100 transition-opacity duration-500 delay-100">${esc(c.description)}</p>
-          <span class="text-xs uppercase tracking-widest opacity-0 group-hover:opacity-100 transition-opacity duration-500 delay-200" style="color:${a.color}">Shop the Collection →</span>
+      <a href="/collection.html?id=${encodeURIComponent(c.id)}" data-reveal data-tilt="card" style="--reveal-delay:${(idx % 2) * 90}ms" class="interactive-cat-card group relative overflow-hidden aspect-[4/3] bg-muted block">
+        <img src="${esc(mediaUrl(c.image))}" alt="${esc(c.name)}" loading="lazy" class="cat-card-img absolute inset-0 w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" onerror="${HERO_ERR}">
+        <div class="cat-card-scrim" aria-hidden="true"></div>
+        <div class="cat-card-prism-bar" aria-hidden="true"></div>
+        <div class="cat-card-content">
+          <span class="cat-card-kicker">Curated Atelier</span>
+          <h3 class="cat-card-title">${esc(c.name)}</h3>
+          <p class="cat-card-desc">${esc(c.description)}</p>
+          <span class="cat-card-cta">
+            <span>Shop the Collection</span>
+            <span class="cat-card-arrow" aria-hidden="true">&rarr;</span>
+          </span>
         </div>
       </a>`;
     }).join('');
 
     $('featured-products').innerHTML = products.slice(0, 4).map(productCard).join('');
     icons();
+    if (window.StudioFX && typeof window.StudioFX.refresh === 'function') window.StudioFX.refresh();
   }
 
   /* ---------- All collections ---------- */
@@ -117,8 +128,8 @@
       const rev = i % 2 === 1;
       const href = '/collection.html?id=' + encodeURIComponent(c.id);
       return `
-      <div class="flex flex-col ${rev ? 'md:flex-row-reverse' : 'md:flex-row'} items-center gap-12 md:gap-24">
-        <div class="w-full md:w-1/2 aspect-[4/5] overflow-hidden bg-muted relative group">
+      <div data-reveal class="flex flex-col ${rev ? 'md:flex-row-reverse' : 'md:flex-row'} items-center gap-12 md:gap-24">
+        <div class="w-full md:w-1/2 aspect-[4/5] overflow-hidden bg-muted relative group rounded-xl border border-white/10" data-tilt="subtle">
           <a href="${href}">
             <img src="${esc(mediaUrl(c.image))}" alt="${esc(c.name)}" class="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" onerror="${HERO_ERR}">
             <div class="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors duration-500"></div>
@@ -140,6 +151,7 @@
         </div>
       </div>`;
     }).join('');
+    if (window.StudioFX && typeof window.StudioFX.refresh === 'function') window.StudioFX.refresh();
   }
 
   /* ---------- Single collection or Shop All ---------- */
@@ -163,9 +175,9 @@
     const HERO_BANNERS = {
       'resin-art': {
         ariaLabel: 'Resin Collection Hero Banner',
-        bannerClass: 'resin-hero-banner',
-        desktopImg: mediaUrl(covers?.resinArtDesktopBanner || '/assets/aistudio/Gemini_Generated_Image_katsf9katsf9kats_d60b4c70.jpg'),
-        mobileImg: mediaUrl(covers?.resinArtMobileBanner || '/assets/aistudio/image_8a547dd0.png'),
+        bannerClass: 'resin-hero-banner resin-hero-banner--satin',
+        desktopImg: mediaUrl(covers?.resinArtDesktopBanner || '/assets/aistudio/Gemini_Generated_Image_8mf03h8mf03h8mf0_6ca93586.jpeg'),
+        mobileImg: mediaUrl(covers?.resinArtMobileBanner || '/assets/aistudio/Gemini_Generated_Image_9uu5ct9uu5ct9uu5_0115c534.jpeg'),
         alt: "Shumail's Studio Resin Collection Showcase",
         kicker: 'RESIN ATELIER',
         titleTop: 'Resin',
@@ -176,9 +188,9 @@
       },
       'scented-candles': {
         ariaLabel: 'Scented Candles Collection Hero Banner',
-        bannerClass: 'resin-hero-banner',
-        desktopImg: mediaUrl(covers?.scentedCandlesDesktopBanner || '/assets/aistudio/Gemini_Generated_Image_ta86xxta86xxta86_b48c7dc8.jpeg'),
-        mobileImg: mediaUrl(covers?.scentedCandlesMobileBanner || '/assets/aistudio/Gemini_Generated_Image_8529hr8529hr8529_a6cc5455.jpeg'),
+        bannerClass: 'resin-hero-banner resin-hero-banner--satin',
+        desktopImg: mediaUrl(covers?.scentedCandlesDesktopBanner || '/assets/aistudio/Gemini_Generated_Image_dtomb4dtomb4dtom_e744d628.jpeg'),
+        mobileImg: mediaUrl(covers?.scentedCandlesMobileBanner || '/assets/aistudio/Gemini_Generated_Image_i9gubii9gubii9gu_0430c214.jpeg'),
         alt: "Shumail's Studio Scented Candles Collection Showcase",
         kicker: 'CANDLE ATELIER',
         titleTop: 'Scented',
@@ -189,9 +201,9 @@
       },
       'vinyl-stickers': {
         ariaLabel: 'Vinyl Stickers Collection Hero Banner',
-        bannerClass: 'resin-hero-banner',
-        desktopImg: mediaUrl(covers?.vinylStickersDesktopBanner || '/assets/aistudio/Gemini_Generated_Image_vm3v9evm3v9evm3v_9b7bc5dd.jpeg'),
-        mobileImg: mediaUrl(covers?.vinylStickersMobileBanner || '/assets/aistudio/image_b571b6ff.png'),
+        bannerClass: 'resin-hero-banner resin-hero-banner--satin resin-hero-banner--vinyl',
+        desktopImg: mediaUrl(covers?.vinylStickersDesktopBanner || '/assets/aistudio/Gemini_Generated_Image_53jioe53jioe53ji_9af138e6.jpeg'),
+        mobileImg: mediaUrl(covers?.vinylStickersMobileBanner || '/assets/aistudio/Gemini_Generated_Image_r34modr34modr34m_8ee57650.jpeg'),
         alt: "Shumail's Studio Vinyl Stickers Collection Showcase",
         kicker: 'VINYL ATELIER',
         titleTop: 'Vinyl',
@@ -202,9 +214,9 @@
       },
       'jewelry': {
         ariaLabel: 'Jewelry Collection Hero Banner',
-        bannerClass: 'resin-hero-banner',
-        desktopImg: mediaUrl(covers?.jewelryDesktopBanner || '/assets/aistudio/Gemini_Generated_Image_1rkmrt1rkmrt1rkm_94ee73fb.jpeg'),
-        mobileImg: mediaUrl(covers?.jewelryMobileBanner || '/assets/aistudio/Gemini_Generated_Image_rpl3ubrpl3ubrpl3_0c1562d0.jpeg'),
+        bannerClass: 'resin-hero-banner resin-hero-banner--satin',
+        desktopImg: mediaUrl(covers?.jewelryDesktopBanner || '/assets/aistudio/Gemini_Generated_Image_j0ubkzj0ubkzj0ub_59f8f28b.jpeg'),
+        mobileImg: mediaUrl(covers?.jewelryMobileBanner || '/assets/aistudio/Gemini_Generated_Image_wa2jb6wa2jb6wa2j_fac91d27.jpeg'),
         alt: "Shumail's Studio Jewelry Collection Showcase",
         kicker: 'JEWELRY ATELIER',
         titleTop: 'Artisanal',
@@ -215,6 +227,8 @@
       },
     };
 
+    document.body.classList.toggle('has-light-top', id === 'resin-art' || id === 'scented-candles' || id === 'vinyl-stickers' || id === 'jewelry');
+    document.body.classList.remove('has-light-top-desktop');
     const bannerCfg = HERO_BANNERS[id];
     const customBanner = $('collection-custom-banner');
     const defaultHeader = $('collection-default-header');
@@ -270,7 +284,7 @@
             <button type="button" data-scroll-target="resin-collection-grid" class="hero-scroll-cue group" aria-label="Scroll to explore products">
               <span class="hero-scroll-label">SCROLL TO EXPLORE</span>
               <span class="hero-scroll-chevron-box">
-                <i data-lucide="chevron-down" class="w-4 h-4 text-[#e5be63] hero-scroll-chevron"></i>
+                <i data-lucide="chevron-down" class="w-4 h-4 text-[#38bdf8] hero-scroll-chevron"></i>
               </span>
             </button>
           </div>
@@ -287,6 +301,7 @@
       ? `<div class="eco-product-grid">${list.map(productCard).join('')}</div>`
       : '<div class="text-center py-20"><p class="text-muted-foreground font-light">No pieces currently available in this collection.</p></div>';
     icons();
+    if (window.StudioFX && typeof window.StudioFX.refresh === 'function') window.StudioFX.refresh();
   }
 
   /* ---------- Product detail ---------- */
@@ -330,8 +345,8 @@
       </div>` : '';
 
     const cta = p.isCustom
-      ? `<a href="/custom-orders.html?piece=${encodeURIComponent(p.name)}" class="w-full bg-primary text-primary-foreground hover:bg-primary/90 rounded-none h-16 text-sm tracking-widest uppercase font-semibold flex items-center justify-center transition-colors">Commission Your Vision</a>`
-      : `<button id="add-to-cart-btn" class="w-full rounded-none h-16 text-sm tracking-widest uppercase transition-all active:scale-[0.98] text-black font-semibold flex items-center justify-center gap-2" style="background:linear-gradient(135deg,#d4af37,#e8729a,#a78bfa)"><span>Bring Art Home</span></button>`;
+      ? `<a href="/custom-orders.html?piece=${encodeURIComponent(p.name)}" class="w-full btn-luxury rounded-none h-16 text-sm tracking-widest uppercase font-semibold flex items-center justify-center transition-colors">Commission Your Vision</a>`
+      : `<button id="add-to-cart-btn" class="w-full btn-luxury rounded-none h-16 text-sm tracking-widest uppercase transition-all active:scale-[0.98] text-[#05060b] font-semibold flex items-center justify-center gap-2" style="background:linear-gradient(135deg,#ffffff 0%,#bae6fd 52%,#e9d5ff 100%)"><span>Bring Art Home</span></button>`;
 
     $('product-root').innerHTML = `
 <div class="pt-32 pb-12"><div class="container mx-auto px-6 md:px-12">
@@ -343,8 +358,8 @@
   </nav>
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-24">
     <div class="space-y-6">
-      <div class="aspect-[4/5] bg-muted overflow-hidden relative" id="main-viewport">
-        <img id="main-product-img" src="${esc(mediaUrl(p.image))}" alt="${esc(p.name)}" class="w-full h-full object-cover animate-in fade-in duration-500" onerror="${HERO_ERR}">
+      <div class="aspect-[4/5] bg-muted overflow-hidden relative rounded-lg border border-white/10 shadow-2xl" id="main-viewport">
+        <img id="main-product-img" src="${esc(mediaUrl(p.image))}" alt="${esc(p.name)}" class="w-full h-full object-cover animate-in fade-in duration-500 transition-transform duration-700 hover:scale-[1.03]" onerror="${HERO_ERR}">
         ${playOverlay}
         ${videoHTML}
       </div>
@@ -374,8 +389,8 @@
     if (addBtn) addBtn.addEventListener('click', () => {
       window.addToCart({ id: p.id, name: p.name, price: p.price, image: mediaUrl(p.image) }, 1, addBtn);
       addBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg> Added to Collection ✨';
-      addBtn.style.background = 'linear-gradient(135deg,#34d399,#60a5fa)';
-      setTimeout(() => { addBtn.innerHTML = '<span>Bring Art Home</span>'; addBtn.style.background = 'linear-gradient(135deg,#d4af37,#e8729a,#a78bfa)'; }, 2000);
+      addBtn.style.background = 'linear-gradient(135deg,#ffffff,#38bdf8,#34d399)';
+      setTimeout(() => { addBtn.innerHTML = '<span>Bring Art Home</span>'; addBtn.style.background = 'linear-gradient(135deg,#ffffff 0%,#bae6fd 52%,#e9d5ff 100%)'; }, 2000);
     });
 
     const vidEl = $('product-video-element');
@@ -419,6 +434,7 @@
       if (overlay) overlay.classList.remove('hidden');
     }));
     icons();
+    if (window.StudioFX && typeof window.StudioFX.refresh === 'function') window.StudioFX.refresh();
   }
 
   const page = document.body.dataset.page;

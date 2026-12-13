@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
 <title>Admin | Shumail's Studio</title>
-<link rel="icon" type="image/png" href="/assets/aistudio/image_d5bf9ebd.png">
+<link rel="icon" type="image/png" href="/assets/aistudio/Iridescent_Wing_Emblem_on_Satin_White_10ac2792.png">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script>tailwind.config={theme:{extend:{fontFamily:{serif:['Playfair Display','serif'],sans:['Plus Jakarta Sans','sans-serif']}}}}</script>
@@ -23,9 +23,9 @@
 <div id="login-view" class="hidden min-h-screen flex items-center justify-center p-6">
   <div class="w-full max-w-md bg-[#121218] border border-white/10 rounded-2xl p-8 space-y-6 shadow-2xl">
     <div class="text-center space-y-3">
-      <div class="w-20 h-20 rounded-full p-[2px] mx-auto shadow-[0_0_25px_rgba(212,175,55,0.3)]" style="background:linear-gradient(135deg, #d4af37, #e8729a, #a78bfa, #60a5fa, #34d399, #d4af37)">
-        <div class="w-full h-full rounded-full overflow-hidden bg-[#0c0c14]">
-          <img src="/assets/aistudio/image_d5bf9ebd.png" alt="Shumail's Studio Logo" class="w-full h-full object-cover scale-[1.12]">
+      <div class="w-20 h-20 rounded-full p-[2px] mx-auto shadow-[0_0_25px_rgba(56,189,248,0.3)]" style="background:linear-gradient(135deg, #f59e0b, #e879f9, #6366f1, #22d3ee, #f0c665)">
+        <div class="w-full h-full rounded-full overflow-hidden bg-[#eef1f6]">
+          <img src="/assets/aistudio/Iridescent_Wing_Emblem_on_Satin_White_10ac2792.png" alt="Shumail's Studio Logo" class="w-full h-full object-cover object-[50%_48%] scale-[1.24]">
         </div>
       </div>
       <h1 id="auth-heading" class="text-2xl font-serif text-white">Studio Management</h1>
@@ -70,9 +70,9 @@
     <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
       <div class="flex items-center gap-6">
         <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-full p-[1.5px] shrink-0" style="background:linear-gradient(135deg, #d4af37, #e8729a, #a78bfa, #60a5fa, #34d399, #d4af37)">
-            <div class="w-full h-full rounded-full overflow-hidden bg-[#0c0c14]">
-              <img src="/assets/aistudio/image_d5bf9ebd.png" alt="Shumail's Studio Logo" class="w-full h-full object-cover scale-[1.12]">
+          <div class="w-9 h-9 rounded-full p-[1.5px] shrink-0" style="background:linear-gradient(135deg, #f59e0b, #e879f9, #6366f1, #22d3ee, #f0c665)">
+            <div class="w-full h-full rounded-full overflow-hidden bg-[#eef1f6]">
+              <img src="/assets/aistudio/Iridescent_Wing_Emblem_on_Satin_White_10ac2792.png" alt="Shumail's Studio Logo" class="w-full h-full object-cover object-[50%_48%] scale-[1.24]">
             </div>
           </div>
           <div>
@@ -226,6 +226,18 @@
   </form>
 </div>
 
+<!-- CONFIRM MODAL (iframe-safe replacement for window.confirm) -->
+<div id="confirm-modal" class="hidden fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="w-full max-w-sm bg-[#121218] border border-white/15 rounded-2xl p-6 space-y-5 shadow-2xl">
+    <h3 class="font-serif text-lg text-white">Confirm Action</h3>
+    <p id="confirm-msg" class="text-xs text-gray-300 leading-relaxed"></p>
+    <div class="flex justify-end gap-3 pt-2">
+      <button type="button" id="confirm-no" class="px-4 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-xs text-gray-300">Cancel</button>
+      <button type="button" id="confirm-yes" class="px-4 py-2 rounded-lg bg-red-500 hover:bg-red-600 text-xs font-semibold text-white">Confirm</button>
+    </div>
+  </div>
+</div>
+
 <script>
 // Clear legacy client-side storage keys
 try { localStorage.removeItem('shizz_custom_products'); sessionStorage.removeItem('shizz_admin_token'); } catch (e) {}
@@ -235,6 +247,25 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&
 const money = (n) => 'Rs. ' + Math.round(Number(n)||0).toLocaleString('en-US');
 const media = (p) => !p ? '/assets/images/hero.png' : (p.startsWith('data:') || p.startsWith('blob:') || /^(https?:)?\/\//.test(p) || p.startsWith('/')) ? p : '/' + p;
 const icons = () => window.lucide && lucide.createIcons();
+const withCb = (u) => u + (u.includes('?') ? '&' : '?') + '_cb=' + Date.now();
+
+function confirmDialog(message) {
+  return new Promise((resolve) => {
+    const modal = $('#confirm-modal'), msgEl = $('#confirm-msg'), yes = $('#confirm-yes'), no = $('#confirm-no');
+    msgEl.textContent = message;
+    modal.classList.remove('hidden');
+    const done = (val) => {
+      modal.classList.add('hidden');
+      yes.removeEventListener('click', onYes);
+      no.removeEventListener('click', onNo);
+      resolve(val);
+    };
+    const onYes = () => done(true);
+    const onNo = () => done(false);
+    yes.addEventListener('click', onYes);
+    no.addEventListener('click', onNo);
+  });
+}
 
 const DEFAULT_CATS = [
   { id: 'resin-art', name: 'Resin Art' },
@@ -244,8 +275,9 @@ const DEFAULT_CATS = [
   { id: 'creators-studio', name: "Creator's Studio" }
 ];
 
-// Session bearer token held strictly in memory (never persisted in Web Storage)
+// Session bearer token held strictly in memory (cookie maintains reload persistence)
 let token = '';
+let sessionAuthed = false;
 let products = [], cats = [...DEFAULT_CATS], orders = [], editingId = null;
 let galleryItems = []; // [{ type: 'url', url }, { type: 'file', file, previewUrl }]
 let pendingVideoFile = null;
@@ -258,19 +290,51 @@ async function parseJsonSafe(res) {
 }
 
 async function api(path, opts = {}) {
-  const headers = { ...(opts.headers || {}), Authorization: 'Bearer ' + token };
+  const method = (opts.method || 'GET').toUpperCase();
+  const headers = {
+    ...(opts.headers || {}),
+    'X-Requested-With': 'XMLHttpRequest',
+    'Cache-Control': 'no-cache',
+    'Pragma': 'no-cache',
+  };
+  if (token) headers.Authorization = 'Bearer ' + token;
   const isRaw = opts.body instanceof FormData || opts.body instanceof Blob || opts.body instanceof ArrayBuffer || ArrayBuffer.isView(opts.body);
   if (opts.body && !isRaw && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
-  const res = await fetch(path, { ...opts, headers, body: opts.body && !isRaw && typeof opts.body !== 'string' ? JSON.stringify(opts.body) : opts.body });
+  const targetUrl = method === 'GET' ? withCb(path) : path;
+  const res = await fetch(targetUrl, {
+    ...opts,
+    method,
+    cache: 'no-store',
+    credentials: 'same-origin',
+    headers,
+    body: opts.body && !isRaw && typeof opts.body !== 'string' ? JSON.stringify(opts.body) : opts.body
+  });
   if (res.status === 401) { logout(true); throw new Error('Session expired — please log in again.'); }
   const data = (await parseJsonSafe(res)) || {};
   if (!res.ok) throw new Error(data.error || 'Request failed (' + res.status + ')');
   return data;
 }
-function flash(msg) { const f = $('#flash'); f.textContent = msg; f.classList.remove('hidden'); clearTimeout(flash.t); flash.t = setTimeout(() => f.classList.add('hidden'), 4500); }
-function logout(expired) {
+function flash(msg, isError = false) {
+  const f = $('#flash');
+  f.textContent = msg;
+  f.className = isError
+    ? 'mb-6 p-4 rounded-lg bg-red-500/15 border border-red-500/40 text-red-300 text-xs'
+    : 'mb-6 p-4 rounded-lg bg-[#d4af37]/10 border border-[#d4af37]/30 text-[#d4af37] text-xs';
+  f.classList.remove('hidden');
+  clearTimeout(flash.t);
+  flash.t = setTimeout(() => f.classList.add('hidden'), isError ? 6500 : 4500);
+}
+async function logout(expired) {
   closeForm();
   token = '';
+  sessionAuthed = false;
+  try {
+    await fetch('/api/logout', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+    });
+  } catch {}
   showLogin(expired ? 'Session expired. Please log in again.' : '', 'login');
 }
 
@@ -290,7 +354,7 @@ function showLogin(msg, mode = 'login') {
 
 async function checkAuthModeAndRender() {
   try {
-    const r = await fetch('/api/auth/status', { cache: 'no-store' });
+    const r = await fetch(withCb('/api/auth/status'), { cache: 'no-store', credentials: 'same-origin' });
     const d = await parseJsonSafe(r);
     if (!r.ok || !d) {
       showLogin('Admin backend API is not active on this host. If deployed on static GitHub Pages, deploy with the Node.js server (npm start) or Netlify Functions with ADMIN_PASSWORD configured.', 'login');
@@ -309,7 +373,9 @@ $('#login-form').addEventListener('submit', async (ev) => {
   try {
     const r = await fetch('/api/login', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      cache: 'no-store',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
       body: JSON.stringify({ password: $('#pw').value }),
     });
     const d = await parseJsonSafe(r);
@@ -342,7 +408,9 @@ $('#setup-form').addEventListener('submit', async (ev) => {
   try {
     const r = await fetch('/api/auth/setup', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      cache: 'no-store',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
       body: JSON.stringify({ password: pw1 }),
     });
     const d = await parseJsonSafe(r);
@@ -364,14 +432,15 @@ $('#setup-form').addEventListener('submit', async (ev) => {
 $('#logout').onclick = () => logout(false);
 
 /* ---------- tabs ---------- */
-function setTab(t) {
+function setTab(t, skipLoad = false) {
   ['products', 'covers', 'orders'].forEach(x => $('#tab-' + x).classList.toggle('hidden', x !== t));
   document.querySelectorAll('.tab').forEach(b => {
     const on = b.dataset.tab === t;
     b.className = 'tab px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1.5 ' + (on ? 'bg-[#d4af37]/15 text-[#d4af37] border border-[#d4af37]/30' : 'text-gray-400 hover:text-white hover:bg-white/5');
   });
-  if (t === 'covers') loadCoversAdmin();
-  if (t === 'orders') loadOrders();
+  if (!skipLoad && t === 'products') loadProducts();
+  if (!skipLoad && t === 'covers') loadCoversAdmin();
+  if (!skipLoad && t === 'orders') loadOrders();
 }
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => setTab(b.dataset.tab));
 
@@ -380,8 +449,8 @@ const kpi = (label, val, color = 'text-white') => `<div class="p-5 rounded-xl bg
 
 async function loadProducts() {
   const [pRes, cRes] = await Promise.all([
-    fetch('/api/products', { cache: 'no-store' }).then(r => r.ok ? r.json() : []).catch(() => []),
-    fetch('/api/categories', { cache: 'no-store' }).then(r => r.ok ? r.json() : DEFAULT_CATS).catch(() => DEFAULT_CATS),
+    fetch(withCb('/api/products'), { cache: 'no-store', credentials: 'same-origin' }).then(r => { if (!r.ok) throw new Error('Failed to load products'); return r.json(); }),
+    fetch(withCb('/api/categories'), { cache: 'no-store', credentials: 'same-origin' }).then(r => r.ok ? r.json() : DEFAULT_CATS).catch(() => DEFAULT_CATS),
   ]);
   products = Array.isArray(pRes) ? pRes : [];
   cats = Array.isArray(cRes) && cRes.length ? cRes : [...DEFAULT_CATS];
@@ -416,12 +485,14 @@ $('#p-body').addEventListener('click', async (e) => {
   if (ed) openForm(products.find(p => p.id === ed.dataset.edit));
   if (dl) {
     const p = products.find(x => x.id === dl.dataset.del);
-    if (!p || !confirm(`Remove "${p.name}" from your store? This cannot be undone.`)) return;
+    if (!p) return;
+    const ok = await confirmDialog(`Remove "${p.name}" from your store? This cannot be undone.`);
+    if (!ok) return;
     try {
       await api('/api/products/' + encodeURIComponent(p.id), { method: 'DELETE' });
       flash('Product was removed from the catalog.');
       await loadProducts();
-    } catch (er) { alert(er.message); }
+    } catch (er) { flash(er.message, true); }
   }
 });
 
@@ -556,7 +627,11 @@ function openForm(p) {
   $('#p-title').textContent = p ? 'Edit Product' : 'Add New Product';
   $('#p-save').textContent = p ? 'Save Changes' : 'Publish Product';
   if (!cats || cats.length === 0) cats = [...DEFAULT_CATS];
-  $('#f-cat').innerHTML = '<option value="">Select category</option>' + cats.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  const catOptions = [...cats];
+  if (p?.categoryId && !catOptions.some(c => c.id === p.categoryId)) {
+    catOptions.push({ id: p.categoryId, name: p.categoryId });
+  }
+  $('#f-cat').innerHTML = '<option value="">Select category</option>' + catOptions.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
   $('#f-name').value = p?.name || '';
   $('#f-cat').value = p?.categoryId || '';
   $('#f-price').value = p?.price || '';
@@ -569,9 +644,17 @@ function openForm(p) {
   $('#f-vid').value = p?.video || '';
   $('#f-vid-file').value = '';
 
-  const initialImgs = p
-    ? Array.from(new Set([p.image, ...(Array.isArray(p.images) ? p.images : [])].filter(Boolean)))
-    : [];
+  const seenImgs = new Set();
+  const initialImgs = [];
+  if (p) {
+    for (const raw of [p.image, ...(Array.isArray(p.images) ? p.images : [])].filter(Boolean)) {
+      const norm = String(raw).replace(/^\/+/, '');
+      if (!seenImgs.has(norm)) {
+        seenImgs.add(norm);
+        initialImgs.push(raw);
+      }
+    }
+  }
   galleryItems = initialImgs.map(url => ({ type: 'url', url }));
 
   renderGallery();
@@ -743,18 +826,19 @@ $('#o-status').onchange = $('#o-search').oninput = renderOrders;
 $('#o-refresh').onclick = loadOrders;
 $('#o-list').addEventListener('change', async (e) => {
   const s = e.target.closest('[data-status]'); if (!s) return;
-  try { await api('/api/orders/' + encodeURIComponent(s.dataset.status), { method: 'PATCH', body: { status: s.value } }); flash('Order status updated successfully.'); loadOrders(); } catch (er) { alert(er.message); }
+  try { await api('/api/orders/' + encodeURIComponent(s.dataset.status), { method: 'PATCH', body: { status: s.value } }); flash('Order status updated successfully.'); loadOrders(); } catch (er) { flash(er.message, true); }
 });
 $('#o-list').addEventListener('click', async (e) => {
   const d = e.target.closest('[data-odel]'); if (!d) return;
-  if (!confirm('Delete order ' + d.dataset.odel + '?')) return;
-  try { await api('/api/orders/' + encodeURIComponent(d.dataset.odel), { method: 'DELETE' }); flash('Order was removed from the system.'); loadOrders(); } catch (er) { alert(er.message); }
+  const ok = await confirmDialog('Delete order ' + d.dataset.odel + '?');
+  if (!ok) return;
+  try { await api('/api/orders/' + encodeURIComponent(d.dataset.odel), { method: 'DELETE' }); flash('Order was removed from the system.'); loadOrders(); } catch (er) { flash(er.message, true); }
 });
 
 /* ---------- covers & banners ---------- */
 let siteCovers = {};
 const BANNER_FIELDS = [
-  { key: 'homeDesktopHero', label: 'Home Hero — Desktop Cover', hint: 'Wide 2064:762 showcase' },
+  { key: 'homeDesktopHero', label: 'Home Hero — Desktop Cover', hint: 'Wide 1647:608 satin showcase' },
   { key: 'homeMobileHero', label: 'Home Hero — Mobile Cover', hint: 'Portrait 9:16 showcase' },
   { key: 'resinArtDesktopBanner', label: 'Resin Art Banner — Desktop', hint: 'Wide collection header' },
   { key: 'resinArtMobileBanner', label: 'Resin Art Banner — Mobile', hint: 'Portrait mobile header' },
@@ -768,8 +852,8 @@ const BANNER_FIELDS = [
 
 async function loadCoversAdmin() {
   const [cRes, bRes] = await Promise.all([
-    fetch('/api/categories', { cache: 'no-store' }).then(r => r.ok ? r.json() : DEFAULT_CATS).catch(() => DEFAULT_CATS),
-    fetch('/api/covers', { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).catch(() => ({})),
+    fetch(withCb('/api/categories'), { cache: 'no-store', credentials: 'same-origin' }).then(r => r.ok ? r.json() : DEFAULT_CATS).catch(() => DEFAULT_CATS),
+    fetch(withCb('/api/covers'), { cache: 'no-store', credentials: 'same-origin' }).then(r => r.ok ? r.json() : {}).catch(() => ({})),
   ]);
   cats = Array.isArray(cRes) && cRes.length ? cRes : [...DEFAULT_CATS];
   siteCovers = bRes && typeof bRes === 'object' ? bRes : {};
@@ -830,13 +914,15 @@ $('#tab-covers').addEventListener('click', async (e) => {
     const id = catBtn.dataset.catSave;
     const inp = document.querySelector(`[data-cat-url="${CSS.escape(id)}"]`);
     const url = inp ? inp.value.trim() : '';
+    const orig = catBtn.textContent;
     catBtn.disabled = true;
+    catBtn.textContent = 'Saving…';
     try {
       await api('/api/categories/' + encodeURIComponent(id), { method: 'PUT', body: { image: url } });
       try { sessionStorage.removeItem('studio_cats_v1'); } catch {}
-      flash('Collection cover updated! Changes are live on the website.');
+      flash('Collection cover updated! Changes are saved and live on the website.');
       await loadCoversAdmin();
-    } catch (er) { alert(er.message); } finally { catBtn.disabled = false; }
+    } catch (er) { flash(er.message, true); } finally { catBtn.disabled = false; catBtn.textContent = orig; }
     return;
   }
 
@@ -845,12 +931,31 @@ $('#tab-covers').addEventListener('click', async (e) => {
     const key = banBtn.dataset.banSave;
     const inp = document.querySelector(`[data-ban-url="${CSS.escape(key)}"]`);
     const url = inp ? inp.value.trim() : '';
+    const orig = banBtn.textContent;
     banBtn.disabled = true;
+    banBtn.textContent = 'Saving…';
     try {
       await api('/api/covers', { method: 'PUT', body: { [key]: url } });
-      flash('Banner cover photo updated!');
+      flash('Banner cover photo updated and saved!');
       await loadCoversAdmin();
-    } catch (er) { alert(er.message); } finally { banBtn.disabled = false; }
+    } catch (er) { flash(er.message, true); } finally { banBtn.disabled = false; banBtn.textContent = orig; }
+  }
+});
+
+$('#tab-covers').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  const catInp = e.target.closest('[data-cat-url]');
+  if (catInp) {
+    e.preventDefault();
+    const btn = document.querySelector(`[data-cat-save="${CSS.escape(catInp.dataset.catUrl)}"]`);
+    if (btn) btn.click();
+    return;
+  }
+  const banInp = e.target.closest('[data-ban-url]');
+  if (banInp) {
+    e.preventDefault();
+    const btn = document.querySelector(`[data-ban-save="${CSS.escape(banInp.dataset.banUrl)}"]`);
+    if (btn) btn.click();
   }
 });
 
@@ -866,9 +971,9 @@ $('#tab-covers').addEventListener('change', async (e) => {
       const url = await uploadMediaFile(opt);
       await api('/api/categories/' + encodeURIComponent(id), { method: 'PUT', body: { image: url } });
       try { sessionStorage.removeItem('studio_cats_v1'); } catch {}
-      flash('Collection cover photo uploaded and published live!');
+      flash('Collection cover photo uploaded and saved live!');
       await loadCoversAdmin();
-    } catch (er) { alert(er.message); }
+    } catch (er) { flash(er.message, true); }
     return;
   }
 
@@ -882,18 +987,27 @@ $('#tab-covers').addEventListener('change', async (e) => {
       const opt = await shrinkImage(file, 2064, 0.9);
       const url = await uploadMediaFile(opt);
       await api('/api/covers', { method: 'PUT', body: { [key]: url } });
-      flash('Banner photo uploaded and published live!');
+      flash('Banner photo uploaded and saved live!');
       await loadCoversAdmin();
-    } catch (er) { alert(er.message); }
+    } catch (er) { flash(er.message, true); }
   }
 });
 
 /* ---------- boot ---------- */
 async function boot() {
-  if (!token) return checkAuthModeAndRender();
+  if (!token && !sessionAuthed) {
+    try {
+      const sRes = await fetch(withCb('/api/auth/session'), { cache: 'no-store', credentials: 'same-origin' });
+      const sData = await parseJsonSafe(sRes);
+      if (sRes.ok && sData?.authenticated) {
+        sessionAuthed = true;
+      }
+    } catch {}
+  }
+  if (!token && !sessionAuthed) return checkAuthModeAndRender();
   $('#login-view').classList.add('hidden'); $('#app-view').classList.remove('hidden');
-  setTab('products'); icons();
-  try { await loadProducts(); api('/api/orders').then(o => { orders = o; $('#pending-dot').classList.toggle('hidden', !o.some(x => x.status === 'pending')); }).catch(() => {}); } catch (e) { flash(e.message); }
+  setTab('products', true); icons();
+  try { await loadProducts(); api('/api/orders').then(o => { orders = o; $('#pending-dot').classList.toggle('hidden', !o.some(x => x.status === 'pending')); }).catch(() => {}); } catch (e) { flash(e.message, true); }
   icons();
 }
 boot();

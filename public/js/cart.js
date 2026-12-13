@@ -138,13 +138,16 @@ function flyToCart(imgSrc, sourceEl, onComplete) {
     z-index: 999;
   `;
 
-  // Bounce cart badge
+  // Bounce cart badges
   setTimeout(() => {
-    const badge = document.getElementById("cart-badge");
-    if (badge) {
-      badge.classList.add("scale-125");
-      setTimeout(() => badge.classList.remove("scale-125"), 300);
-    }
+    [document.getElementById("cart-badge"), document.getElementById("cart-badge-mobile")].forEach((badge) => {
+      if (badge) {
+        badge.classList.remove("is-popping");
+        void badge.offsetWidth;
+        badge.classList.add("is-popping");
+        setTimeout(() => badge.classList.remove("is-popping"), 450);
+      }
+    });
   }, 600);
 
   setTimeout(() => {
@@ -325,7 +328,7 @@ function openOrderModal() {
     summary.innerHTML = cart.map(item => `
       <div class="flex justify-between items-center py-1 border-b border-white/5 last:border-0">
         <span class="text-gray-300">${item.name} <span class="text-gray-500">× ${item.quantity}</span></span>
-        <span class="text-[#d4af37] font-mono ml-4 shrink-0">${formatPrice(item.price * item.quantity)}</span>
+        <span class="text-primary font-mono ml-4 shrink-0">${formatPrice(item.price * item.quantity)}</span>
       </div>
     `).join("");
   }

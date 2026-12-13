@@ -17,22 +17,51 @@ const PUBLIC_DIR = path.join(__dirname, "public");
 const PRODUCTS_FILE = path.join(PUBLIC_DIR, "data", "products.json");
 const CATEGORIES_FILE = path.join(PUBLIC_DIR, "data", "categories.json");
 const COVERS_FILE = path.join(PUBLIC_DIR, "data", "site-covers.json");
+const ORDERS_FILE = path.join(PUBLIC_DIR, "data", "orders.json");
 const UPLOADS_DIR = path.join(PUBLIC_DIR, "assets", "uploads");
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = "0.0.0.0";
 const MAX_VIDEO_RANGE_BYTES = 4 * 1024 * 1024; // 4 MB per 206 slice so proxies never hit 32 MB limits
 
 const ADMIN_AUTH_FILE = path.join(__dirname, ".admin-auth.json");
+const ADMIN_COOKIE_NAME = "studio_admin_session";
 const EPHEMERAL_SESSION_SECRET = crypto.randomBytes(32).toString("hex");
 
-/* ---- In-memory store + disk persistence ---- */
+/* ---- In-memory store + serialized atomic disk persistence ---- */
 const blobStore = new Map();
+const diskMtimes = new Map();
+const writeQueues = new Map();
 const chunkUploads = new Map();
 
 const getJson = (key) => (blobStore.has(key) ? blobStore.get(key) : null);
 const setJson = (key, val) => {
   blobStore.set(key, val);
 };
+
+async function getFileMtimeMs(filePath) {
+  try {
+    const st = await fs.stat(filePath);
+    return st.mtimeMs;
+  } catch {
+    return 0;
+  }
+}
+
+async function writeJsonAtomic(filePath, val, spaces = 2) {
+  const prev = writeQueues.get(filePath) || Promise.resolve();
+  const next = prev
+    .catch(() => {})
+    .then(async () => {
+      await fs.mkdir(path.dirname(filePath), { recursive: true });
+      const tmp = `${filePath}.${process.pid}.${crypto.randomBytes(4).toString("hex")}.tmp`;
+      await fs.writeFile(tmp, JSON.stringify(val, null, spaces), "utf8");
+      await fs.rename(tmp, filePath);
+      const st = await fs.stat(filePath);
+      diskMtimes.set(filePath, st.mtimeMs);
+    });
+  writeQueues.set(filePath, next);
+  await next;
+}
 
 /* ---- Admin auth (env ADMIN_PASSWORD or claimed scrypt hash) ---- */
 const envPassword = () => String(process.env.ADMIN_PASSWORD || "").trim();
@@ -102,102 +131,168 @@ function makeToken(hours = 12) {
   return `${payload}.${sign(payload)}`;
 }
 
-function isAdmin(req) {
-  const h = req.headers.authorization || "";
-  const token = h.startsWith("Bearer ") ? h.slice(7) : "";
+function verifyToken(token) {
+  if (!token || typeof token !== "string") return false;
   const [exp, sig] = token.split(".");
   if (!exp || !sig) return false;
   if (!safeEqual(sig, sign(exp))) return false;
   return Number(exp) > Date.now();
 }
 
+function parseCookies(req) {
+  const raw = req.headers.cookie || "";
+  const out = {};
+  for (const part of raw.split(";")) {
+    const idx = part.indexOf("=");
+    if (idx <= 0) continue;
+    const k = part.slice(0, idx).trim();
+    const v = part.slice(idx + 1).trim();
+    try {
+      out[k] = decodeURIComponent(v);
+    } catch {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
+function hasValidCookieCsrf(req) {
+  if (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") return true;
+  const xrw = String(req.headers["x-requested-with"] || "");
+  if (xrw !== "XMLHttpRequest") return false;
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim();
+  const origin = req.headers.origin;
+  if (origin && host) {
+    try {
+      const originHost = new URL(origin).host;
+      if (originHost !== host) return false;
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+function setAdminSessionCookie(res, token) {
+  const encoded = encodeURIComponent(token);
+  res.setHeader(
+    "Set-Cookie",
+    `${ADMIN_COOKIE_NAME}=${encoded}; Path=/; Max-Age=43200; HttpOnly; Secure; SameSite=None; Partitioned`
+  );
+}
+
+function clearAdminSessionCookie(res) {
+  res.setHeader(
+    "Set-Cookie",
+    `${ADMIN_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=None; Partitioned`
+  );
+}
+
+function isAdmin(req) {
+  const h = req.headers.authorization || "";
+  const bearer = h.startsWith("Bearer ") ? h.slice(7).trim() : "";
+  if (bearer && verifyToken(bearer)) return true;
+
+  const cookies = parseCookies(req);
+  const cookieToken = cookies[ADMIN_COOKIE_NAME] || "";
+  if (cookieToken && verifyToken(cookieToken)) {
+    return hasValidCookieCsrf(req);
+  }
+  return false;
+}
+
 /* ---- Products helpers ---- */
 async function loadProducts() {
+  const mtime = await getFileMtimeMs(PRODUCTS_FILE);
   const saved = getJson("products");
-  if (Array.isArray(saved)) return saved;
+  if (Array.isArray(saved) && (!mtime || diskMtimes.get(PRODUCTS_FILE) === mtime)) {
+    return saved;
+  }
   try {
     const raw = await fs.readFile(PRODUCTS_FILE, "utf8");
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed)) {
       setJson("products", parsed);
+      diskMtimes.set(PRODUCTS_FILE, mtime);
       return parsed;
     }
   } catch (e) {
-    console.warn("Failed to read seed products.json:", e.message);
+    if (Array.isArray(saved)) return saved;
+    console.warn("Failed to read products.json:", e.message);
   }
   return [];
 }
 
 async function saveProducts(list) {
+  await writeJsonAtomic(PRODUCTS_FILE, list, 4);
   setJson("products", list);
-  try {
-    await fs.mkdir(path.dirname(PRODUCTS_FILE), { recursive: true });
-    await fs.writeFile(PRODUCTS_FILE, JSON.stringify(list, null, 4), "utf8");
-  } catch (e) {
-    console.warn("Could not write products.json to disk:", e.message);
-  }
 }
 
 /* ---- Categories & Site Covers helpers ---- */
 const DEFAULT_COVERS = {
-  homeDesktopHero: "/assets/images/hero-elegance-master.webp",
-  homeMobileHero: "/assets/aistudio/image_d551ceee.png",
-  resinArtDesktopBanner: "/assets/aistudio/Gemini_Generated_Image_katsf9katsf9kats_d60b4c70.jpg",
-  resinArtMobileBanner: "/assets/aistudio/image_8a547dd0.png",
-  scentedCandlesDesktopBanner: "/assets/aistudio/Gemini_Generated_Image_ta86xxta86xxta86_b48c7dc8.jpeg",
-  scentedCandlesMobileBanner: "/assets/aistudio/Gemini_Generated_Image_8529hr8529hr8529_a6cc5455.jpeg",
-  vinylStickersDesktopBanner: "/assets/aistudio/Gemini_Generated_Image_vm3v9evm3v9evm3v_9b7bc5dd.jpeg",
-  vinylStickersMobileBanner: "/assets/aistudio/image_b571b6ff.png",
-  jewelryDesktopBanner: "/assets/aistudio/Gemini_Generated_Image_1rkmrt1rkmrt1rkm_94ee73fb.jpeg",
-  jewelryMobileBanner: "/assets/aistudio/Gemini_Generated_Image_rpl3ubrpl3ubrpl3_0c1562d0.jpeg",
+  homeDesktopHero: "/assets/aistudio/Gemini_Generated_Image_6xkonx6xkonx6xko_e11e4587.jpeg",
+  homeMobileHero: "/assets/aistudio/Gemini_Generated_Image_nzmy4lnzmy4lnzmy__1__7d637c38.jpeg",
+  resinArtDesktopBanner: "/assets/aistudio/Gemini_Generated_Image_8mf03h8mf03h8mf0_6ca93586.jpeg",
+  resinArtMobileBanner: "/assets/aistudio/Gemini_Generated_Image_9uu5ct9uu5ct9uu5_0115c534.jpeg",
+  scentedCandlesDesktopBanner: "/assets/aistudio/Gemini_Generated_Image_dtomb4dtomb4dtom_e744d628.jpeg",
+  scentedCandlesMobileBanner: "/assets/aistudio/Gemini_Generated_Image_i9gubii9gubii9gu_0430c214.jpeg",
+  vinylStickersDesktopBanner: "/assets/aistudio/Gemini_Generated_Image_53jioe53jioe53ji_9af138e6.jpeg",
+  vinylStickersMobileBanner: "/assets/aistudio/Gemini_Generated_Image_r34modr34modr34m_8ee57650.jpeg",
+  jewelryDesktopBanner: "/assets/aistudio/Gemini_Generated_Image_j0ubkzj0ubkzj0ub_59f8f28b.jpeg",
+  jewelryMobileBanner: "/assets/aistudio/Gemini_Generated_Image_wa2jb6wa2jb6wa2j_fac91d27.jpeg",
 };
 
 function sanitizeMediaRef(val) {
-  const s = String(val ?? "").trim().slice(0, 800);
+  const s = String(val ?? "").replace(/\\/g, "/").trim().slice(0, 2000);
   if (!s) return "";
-  if (/^(javascript:|data:text|vbscript:)/i.test(s)) return "";
+  if (/^(javascript:|data:text|data:application|vbscript:)/i.test(s)) return "";
   if (s.startsWith("/") || s.startsWith("assets/") || /^https?:\/\//i.test(s)) return s;
   return "";
 }
 
 async function loadCategories() {
+  const mtime = await getFileMtimeMs(CATEGORIES_FILE);
   const saved = getJson("categories");
-  if (Array.isArray(saved)) return saved;
+  if (Array.isArray(saved) && (!mtime || diskMtimes.get(CATEGORIES_FILE) === mtime)) {
+    return saved;
+  }
   try {
     const raw = await fs.readFile(CATEGORIES_FILE, "utf8");
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed)) {
       setJson("categories", parsed);
+      diskMtimes.set(CATEGORIES_FILE, mtime);
       return parsed;
     }
   } catch (e) {
+    if (Array.isArray(saved)) return saved;
     console.warn("Failed to read categories.json:", e.message);
   }
   return [];
 }
 
 async function saveCategories(list) {
+  await writeJsonAtomic(CATEGORIES_FILE, list, 2);
   setJson("categories", list);
-  try {
-    await fs.mkdir(path.dirname(CATEGORIES_FILE), { recursive: true });
-    await fs.writeFile(CATEGORIES_FILE, JSON.stringify(list, null, 2), "utf8");
-  } catch (e) {
-    console.warn("Could not write categories.json to disk:", e.message);
-  }
 }
 
 async function loadCovers() {
+  const mtime = await getFileMtimeMs(COVERS_FILE);
   const saved = getJson("site-covers");
-  if (saved && typeof saved === "object") return { ...DEFAULT_COVERS, ...saved };
+  if (saved && typeof saved === "object" && (!mtime || diskMtimes.get(COVERS_FILE) === mtime)) {
+    return { ...DEFAULT_COVERS, ...saved };
+  }
   try {
     const raw = await fs.readFile(COVERS_FILE, "utf8");
     const parsed = JSON.parse(raw);
     if (parsed && typeof parsed === "object") {
       const merged = { ...DEFAULT_COVERS, ...parsed };
       setJson("site-covers", merged);
+      diskMtimes.set(COVERS_FILE, mtime);
       return merged;
     }
   } catch (e) {
+    if (saved && typeof saved === "object") return { ...DEFAULT_COVERS, ...saved };
     console.warn("Failed to read site-covers.json:", e.message);
   }
   return { ...DEFAULT_COVERS };
@@ -205,14 +300,32 @@ async function loadCovers() {
 
 async function saveCovers(obj) {
   const merged = { ...DEFAULT_COVERS, ...obj };
+  await writeJsonAtomic(COVERS_FILE, merged, 2);
   setJson("site-covers", merged);
-  try {
-    await fs.mkdir(path.dirname(COVERS_FILE), { recursive: true });
-    await fs.writeFile(COVERS_FILE, JSON.stringify(merged, null, 2), "utf8");
-  } catch (e) {
-    console.warn("Could not write site-covers.json to disk:", e.message);
-  }
   return merged;
+}
+
+async function loadOrders() {
+  const mtime = await getFileMtimeMs(ORDERS_FILE);
+  const saved = getJson("orders");
+  if (Array.isArray(saved) && (!mtime || diskMtimes.get(ORDERS_FILE) === mtime)) {
+    return saved;
+  }
+  try {
+    const raw = await fs.readFile(ORDERS_FILE, "utf8");
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      setJson("orders", parsed);
+      diskMtimes.set(ORDERS_FILE, mtime);
+      return parsed;
+    }
+  } catch {}
+  return Array.isArray(saved) ? saved : [];
+}
+
+async function saveOrders(list) {
+  await writeJsonAtomic(ORDERS_FILE, list, 2);
+  setJson("orders", list);
 }
 
 function slugify(text) {
@@ -239,7 +352,15 @@ const cleanProduct = (b, old = {}) => {
   const combined = [...(rawMain ? [rawMain] : []), ...inputImages]
     .map((i) => String(i).trim())
     .filter(Boolean);
-  const uniqueImages = Array.from(new Set(combined));
+  const seen = new Set();
+  const uniqueImages = [];
+  for (const img of combined) {
+    const norm = img.replace(/^\/+/, "");
+    if (!seen.has(norm)) {
+      seen.add(norm);
+      uniqueImages.push(img);
+    }
+  }
   if (uniqueImages.length === 0) {
     uniqueImages.push(old.image || "/assets/images/hero.png");
   }
@@ -253,7 +374,7 @@ const cleanProduct = (b, old = {}) => {
     price: Number(b.price) || 0,
     image: uniqueImages[0],
     images: uniqueImages,
-    video: String(b.video ?? old.video ?? "").trim(),
+    video: b.video !== undefined ? String(b.video || "").trim() : String(old.video || "").trim(),
     features: features.map((f) => String(f).trim()).filter(Boolean),
     isCustom: !!b.isCustom,
   };
@@ -407,7 +528,18 @@ async function persistMediaFile(originalName, source, { isFilePath = false } = {
 }
 
 /* ---- Express App ---- */
+function noStore(res) {
+  res.setHeader("Cache-Control", "private, no-store, no-cache, must-revalidate, max-age=0");
+  res.setHeader("Pragma", "no-cache");
+  res.setHeader("Expires", "0");
+  res.setHeader("Surrogate-Control", "no-store");
+  res.removeHeader("ETag");
+  return res;
+}
+
 const app = express();
+app.set("trust proxy", 1);
+app.set("etag", false);
 app.disable("x-powered-by");
 app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -418,7 +550,7 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: "20mb" }));
 app.use(express.urlencoded({ limit: "20mb", extended: true }));
 
-// Static header rules: revalidate CSS/JS immediately, cache media assets
+// Static header rules: revalidate CSS/JS immediately, cache media assets, never cache API/data
 app.use("/assets", (req, res, next) => {
   if (/\.(css|js|mjs)$/i.test(req.path)) {
     res.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
@@ -431,44 +563,58 @@ app.use("/js", (req, res, next) => {
   res.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
   next();
 });
-app.use("/data", (req, res, next) => {
-  res.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
+app.use(["/api", "/data"], (req, res, next) => {
+  noStore(res);
   next();
 });
 app.use("/admin", (req, res, next) => {
   res.setHeader("X-Robots-Tag", "noindex, nofollow");
+  res.setHeader("Cache-Control", "private, no-store, no-cache, must-revalidate, max-age=0");
   next();
 });
 
-/* ---- API: Auth Status, First-Run Setup & Login ---- */
+/* ---- API: Auth Status, Session, First-Run Setup & Login ---- */
 let authSetupLock = false;
 
 app.get("/api/auth/status", async (req, res) => {
   const st = await getAuthStatus();
-  return res.set("Cache-Control", "no-store").json({
+  return noStore(res).json({
     configured: st.configured,
     mode: st.mode,
   });
 });
 
+app.get("/api/auth/session", async (req, res) => {
+  const cookies = parseCookies(req);
+  const bearer = (req.headers.authorization || "").startsWith("Bearer ")
+    ? (req.headers.authorization || "").slice(7).trim()
+    : "";
+  const authenticated =
+    (bearer && verifyToken(bearer)) ||
+    (cookies[ADMIN_COOKIE_NAME] && verifyToken(cookies[ADMIN_COOKIE_NAME]));
+  return noStore(res).json({ authenticated: !!authenticated });
+});
+
 app.post("/api/auth/setup", async (req, res) => {
   if (authSetupLock) {
-    return res.status(409).set("Cache-Control", "no-store").json({ error: "Setup already in progress." });
+    return noStore(res.status(409)).json({ error: "Setup already in progress." });
   }
   authSetupLock = true;
   try {
     const st = await getAuthStatus();
     if (st.configured) {
-      return res.status(403).set("Cache-Control", "no-store").json({ error: "Admin password is already configured." });
+      return noStore(res.status(403)).json({ error: "Admin password is already configured." });
     }
     const pw = String(req.body?.password || "");
     if (pw.length < 8 || pw.length > 128) {
-      return res.status(400).set("Cache-Control", "no-store").json({ error: "Password must be between 8 and 128 characters." });
+      return noStore(res.status(400)).json({ error: "Password must be between 8 and 128 characters." });
     }
     const record = hashAdminPassword(pw);
     await saveClaimedAuth(record);
-    return res.status(201).set("Cache-Control", "no-store").json({
-      token: makeToken(),
+    const token = makeToken();
+    setAdminSessionCookie(res, token);
+    return noStore(res.status(201)).json({
+      token,
       configured: true,
       mode: "claimed",
     });
@@ -481,131 +627,163 @@ app.post("/api/login", async (req, res) => {
   await new Promise((r) => setTimeout(r, 400));
   const st = await getAuthStatus();
   if (!st.configured) {
-    return res.status(428).set("Cache-Control", "no-store").json({
+    return noStore(res.status(428)).json({
       error: "Admin password is not configured yet. Refresh to complete first-time setup.",
     });
   }
   if (!(await checkPassword(req.body?.password))) {
-    return res.status(401).set("Cache-Control", "no-store").json({ error: "Invalid password." });
+    return noStore(res.status(401)).json({ error: "Invalid password." });
   }
-  return res.set("Cache-Control", "no-store").json({ token: makeToken() });
+  const token = makeToken();
+  setAdminSessionCookie(res, token);
+  return noStore(res).json({ token });
+});
+
+app.post("/api/logout", (req, res) => {
+  clearAdminSessionCookie(res);
+  return noStore(res).json({ ok: true });
 });
 
 app.all("/api/login", (req, res) => {
-  res.status(405).set("Cache-Control", "no-store").json({ error: "Method not allowed" });
+  noStore(res.status(405)).json({ error: "Method not allowed" });
 });
 
 /* ---- API: Products ---- */
 app.get("/api/products", async (req, res) => {
   const list = await loadProducts();
-  res.set("Cache-Control", "public, max-age=0, must-revalidate").json(list);
+  noStore(res).json(list);
 });
 
 app.get("/api/products/:id", async (req, res) => {
   const list = await loadProducts();
   const item = list.find((p) => p.id === req.params.id);
-  if (!item) return res.status(404).set("Cache-Control", "no-store").json({ error: "Not found" });
-  return res.set("Cache-Control", "public, max-age=0, must-revalidate").json(item);
+  if (!item) return noStore(res.status(404)).json({ error: "Not found" });
+  return noStore(res).json(item);
 });
 
 app.post("/api/products", async (req, res) => {
-  if (!isAdmin(req)) return res.status(401).json({ error: "Unauthorized" });
-  const list = await loadProducts();
-  const p = cleanProduct(req.body || {});
-  const err = validateProduct(p);
-  if (err) return res.status(400).json({ error: err });
-  const base = slugify(p.name);
-  let newId = base;
-  let n = 1;
-  while (list.some((x) => x.id === newId)) newId = `${base}-${n++}`;
-  p.id = newId;
-  await saveProducts([p, ...list]);
-  return res.status(201).set("Cache-Control", "no-store").json(p);
+  if (!isAdmin(req)) return noStore(res.status(401)).json({ error: "Unauthorized" });
+  try {
+    const list = await loadProducts();
+    const p = cleanProduct(req.body || {});
+    const err = validateProduct(p);
+    if (err) return noStore(res.status(400)).json({ error: err });
+    const base = slugify(p.name);
+    let newId = base;
+    let n = 1;
+    while (list.some((x) => x.id === newId)) newId = `${base}-${n++}`;
+    p.id = newId;
+    await saveProducts([p, ...list]);
+    return noStore(res.status(201)).json(p);
+  } catch (e) {
+    console.error("Failed to create product:", e);
+    return noStore(res.status(500)).json({ error: "Failed to persist product changes." });
+  }
 });
 
 app.put("/api/products/:id", async (req, res) => {
-  if (!isAdmin(req)) return res.status(401).json({ error: "Unauthorized" });
-  const list = await loadProducts();
-  const i = list.findIndex((x) => x.id === req.params.id);
-  if (i < 0) return res.status(404).json({ error: "Not found" });
-  const p = cleanProduct(req.body || {}, list[i]);
-  const err = validateProduct(p);
-  if (err) return res.status(400).json({ error: err });
-  list[i] = p;
-  await saveProducts(list);
-  return res.set("Cache-Control", "no-store").json(p);
+  if (!isAdmin(req)) return noStore(res.status(401)).json({ error: "Unauthorized" });
+  try {
+    const list = await loadProducts();
+    const i = list.findIndex((x) => x.id === req.params.id);
+    if (i < 0) return noStore(res.status(404)).json({ error: "Not found" });
+    const p = cleanProduct(req.body || {}, list[i]);
+    const err = validateProduct(p);
+    if (err) return noStore(res.status(400)).json({ error: err });
+    list[i] = p;
+    await saveProducts(list);
+    return noStore(res).json(p);
+  } catch (e) {
+    console.error("Failed to update product:", e);
+    return noStore(res.status(500)).json({ error: "Failed to persist product changes." });
+  }
 });
 
 app.delete("/api/products/:id", async (req, res) => {
-  if (!isAdmin(req)) return res.status(401).json({ error: "Unauthorized" });
-  const list = await loadProducts();
-  await saveProducts(list.filter((x) => x.id !== req.params.id));
-  return res.set("Cache-Control", "no-store").json({ ok: true });
+  if (!isAdmin(req)) return noStore(res.status(401)).json({ error: "Unauthorized" });
+  try {
+    const list = await loadProducts();
+    await saveProducts(list.filter((x) => x.id !== req.params.id));
+    return noStore(res).json({ ok: true });
+  } catch (e) {
+    console.error("Failed to delete product:", e);
+    return noStore(res.status(500)).json({ error: "Failed to persist product deletion." });
+  }
 });
 
 /* ---- API: Categories & Site Covers ---- */
 app.get("/api/categories", async (req, res) => {
   const list = await loadCategories();
-  res.set("Cache-Control", "public, max-age=0, must-revalidate").json(list);
+  noStore(res).json(list);
 });
 
 app.put("/api/categories/:id", async (req, res) => {
-  if (!isAdmin(req)) return res.status(401).json({ error: "Unauthorized" });
-  const list = await loadCategories();
-  const idx = list.findIndex((c) => c.id === req.params.id);
-  if (idx < 0) return res.status(404).json({ error: "Collection not found" });
+  if (!isAdmin(req)) return noStore(res.status(401)).json({ error: "Unauthorized" });
+  try {
+    const list = await loadCategories();
+    const idx = list.findIndex((c) => c.id === req.params.id);
+    if (idx < 0) return noStore(res.status(404)).json({ error: "Collection not found" });
 
-  const img = sanitizeMediaRef(req.body?.image);
-  if (!img) return res.status(400).json({ error: "Please provide a valid cover image path or URL." });
+    const img = sanitizeMediaRef(req.body?.image);
+    if (!img) return noStore(res.status(400)).json({ error: "Please provide a valid cover image path or URL." });
 
-  const updated = { ...list[idx], image: img };
-  if (typeof req.body?.name === "string" && req.body.name.trim()) {
-    updated.name = req.body.name.trim().slice(0, 120);
+    const updated = { ...list[idx], image: img };
+    if (typeof req.body?.name === "string" && req.body.name.trim()) {
+      updated.name = req.body.name.trim().slice(0, 120);
+    }
+    if (typeof req.body?.description === "string" && req.body.description.trim()) {
+      updated.description = req.body.description.trim().slice(0, 400);
+    }
+    list[idx] = updated;
+    await saveCategories(list);
+    return noStore(res).json(updated);
+  } catch (e) {
+    console.error("Failed to update category:", e);
+    return noStore(res.status(500)).json({ error: "Failed to persist collection cover." });
   }
-  if (typeof req.body?.description === "string" && req.body.description.trim()) {
-    updated.description = req.body.description.trim().slice(0, 400);
-  }
-  list[idx] = updated;
-  await saveCategories(list);
-  return res.set("Cache-Control", "no-store").json(updated);
 });
 
 app.get("/api/covers", async (req, res) => {
   const covers = await loadCovers();
-  res.set("Cache-Control", "public, max-age=0, must-revalidate").json(covers);
+  noStore(res).json(covers);
 });
 
 app.put("/api/covers", async (req, res) => {
-  if (!isAdmin(req)) return res.status(401).json({ error: "Unauthorized" });
-  const current = await loadCovers();
-  const next = { ...current };
-  const body = req.body || {};
-  for (const key of Object.keys(DEFAULT_COVERS)) {
-    if (Object.prototype.hasOwnProperty.call(body, key)) {
-      const cleaned = sanitizeMediaRef(body[key]);
-      if (!cleaned) {
-        return res.status(400).json({ error: `Invalid image URL for ${key}` });
+  if (!isAdmin(req)) return noStore(res.status(401)).json({ error: "Unauthorized" });
+  try {
+    const current = await loadCovers();
+    const next = { ...current };
+    const body = req.body || {};
+    for (const key of Object.keys(DEFAULT_COVERS)) {
+      if (Object.prototype.hasOwnProperty.call(body, key)) {
+        const cleaned = sanitizeMediaRef(body[key]);
+        if (!cleaned) {
+          return noStore(res.status(400)).json({ error: `Invalid image URL for ${key}` });
+        }
+        next[key] = cleaned;
       }
-      next[key] = cleaned;
     }
+    const saved = await saveCovers(next);
+    return noStore(res).json(saved);
+  } catch (e) {
+    console.error("Failed to update covers:", e);
+    return noStore(res.status(500)).json({ error: "Failed to persist banner covers." });
   }
-  const saved = await saveCovers(next);
-  return res.set("Cache-Control", "no-store").json(saved);
 });
 
 /* ---- API: Orders ---- */
 const ORDER_STATUSES = ["pending", "confirmed", "shipped", "delivered"];
 const str = (v, max = 500) => String(v ?? "").trim().slice(0, max);
 
-app.post("/api/orders", (req, res) => {
+app.post("/api/orders", async (req, res) => {
   const data = req.body || {};
   const c = data.customer || {};
   const items = Array.isArray(data.items) ? data.items : [];
   if (!str(c.name) || !str(c.phone) || !str(c.city) || !str(c.address)) {
-    return res.status(400).json({ success: false, error: "Missing required customer fields" });
+    return noStore(res.status(400)).json({ success: false, error: "Missing required customer fields" });
   }
   if (!items.length || items.length > 50) {
-    return res.status(400).json({ success: false, error: "Cart is empty" });
+    return noStore(res.status(400)).json({ success: false, error: "Cart is empty" });
   }
 
   const cleanItems = items.map((i) => ({
@@ -630,39 +808,45 @@ app.post("/api/orders", (req, res) => {
     items: cleanItems,
     total: cleanItems.reduce((t, i) => t + i.price * i.quantity, 0),
   };
-  setJson("orders/" + orderId, order);
-  return res.status(201).set("Cache-Control", "no-store").json({
-    success: true,
-    orderId,
-    message: "Order placed successfully",
-  });
-});
-
-app.get("/api/orders", (req, res) => {
-  if (!isAdmin(req)) return res.status(401).json({ error: "Unauthorized" });
-  const orders = [];
-  for (const [key, val] of blobStore.entries()) {
-    if (key.startsWith("orders/") && val) orders.push(val);
+  try {
+    const orders = await loadOrders();
+    orders.unshift(order);
+    await saveOrders(orders);
+    return noStore(res.status(201)).json({
+      success: true,
+      orderId,
+      message: "Order placed successfully",
+    });
+  } catch (e) {
+    console.error("Failed to persist order:", e);
+    return noStore(res.status(500)).json({ success: false, error: "Failed to save order." });
   }
+});
+
+app.get("/api/orders", async (req, res) => {
+  if (!isAdmin(req)) return noStore(res.status(401)).json({ error: "Unauthorized" });
+  const orders = await loadOrders();
   orders.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
-  return res.set("Cache-Control", "no-store").json(orders);
+  return noStore(res).json(orders);
 });
 
-app.patch("/api/orders/:id", (req, res) => {
-  if (!isAdmin(req)) return res.status(401).json({ error: "Unauthorized" });
+app.patch("/api/orders/:id", async (req, res) => {
+  if (!isAdmin(req)) return noStore(res.status(401)).json({ error: "Unauthorized" });
   const status = req.body?.status;
-  if (!ORDER_STATUSES.includes(status)) return res.status(400).json({ error: "Invalid status" });
-  const order = getJson("orders/" + req.params.id);
-  if (!order) return res.status(404).json({ error: "Not found" });
+  if (!ORDER_STATUSES.includes(status)) return noStore(res.status(400)).json({ error: "Invalid status" });
+  const orders = await loadOrders();
+  const order = orders.find((o) => o.id === req.params.id);
+  if (!order) return noStore(res.status(404)).json({ error: "Not found" });
   order.status = status;
-  setJson("orders/" + req.params.id, order);
-  return res.set("Cache-Control", "no-store").json(order);
+  await saveOrders(orders);
+  return noStore(res).json(order);
 });
 
-app.delete("/api/orders/:id", (req, res) => {
-  if (!isAdmin(req)) return res.status(401).json({ error: "Unauthorized" });
-  blobStore.delete("orders/" + req.params.id);
-  return res.set("Cache-Control", "no-store").json({ ok: true });
+app.delete("/api/orders/:id", async (req, res) => {
+  if (!isAdmin(req)) return noStore(res.status(401)).json({ error: "Unauthorized" });
+  const orders = await loadOrders();
+  await saveOrders(orders.filter((o) => o.id !== req.params.id));
+  return noStore(res).json({ ok: true });
 });
 
 /* ---- API: Media Upload (single & chunked to prevent 413 on large videos) ---- */
@@ -877,10 +1061,18 @@ app.use(
 
 /* ---- Unified Favicon ---- */
 app.get("/favicon.ico", (req, res) => {
-  res.sendFile(path.join(PUBLIC_DIR, "assets", "aistudio", "image_d5bf9ebd.png"));
+  res.sendFile(path.join(PUBLIC_DIR, "assets", "aistudio", "Iridescent_Wing_Emblem_on_Satin_White_10ac2792.png"));
 });
 
-/* ---- Static storefront ---- */
+/* ---- Static storefront (disable caching & 304 on /data/*.json) ---- */
+app.use(
+  "/data",
+  express.static(path.join(PUBLIC_DIR, "data"), {
+    etag: false,
+    lastModified: false,
+    cacheControl: false,
+  })
+);
 app.use(express.static(PUBLIC_DIR));
 
 app.use((req, res) => {
