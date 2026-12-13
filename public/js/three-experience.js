@@ -397,6 +397,7 @@ function initExperience() {
     crest.root.rotation.order = 'YXZ';
     scene.add(crest.root);
 
+    window.__shumailThreeLoaded = true;
     if (heroFallback) heroFallback.style.opacity = '0';
 
     controls = new OrbitControls(camera, renderer.domElement);
