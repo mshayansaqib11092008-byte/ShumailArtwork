@@ -4,10 +4,7 @@ function openMobileMenu() {
   const mobileBackdrop = document.getElementById("mobile-backdrop");
   if (mobileMenu && mobileBackdrop) {
     mobileMenu.classList.add("is-open");
-    mobileMenu.classList.remove("translate-x-full");
     mobileBackdrop.classList.add("is-open");
-    mobileBackdrop.classList.remove("opacity-0", "pointer-events-none");
-    mobileBackdrop.classList.add("opacity-100");
     document.body.style.overflow = "hidden";
   }
 }
@@ -17,10 +14,7 @@ function closeMobileMenu() {
   const mobileBackdrop = document.getElementById("mobile-backdrop");
   if (mobileMenu && mobileBackdrop) {
     mobileMenu.classList.remove("is-open");
-    mobileMenu.classList.add("translate-x-full");
     mobileBackdrop.classList.remove("is-open");
-    mobileBackdrop.classList.add("opacity-0", "pointer-events-none");
-    mobileBackdrop.classList.remove("opacity-100");
     document.body.style.overflow = "";
   }
 }
