@@ -11,6 +11,7 @@
     "lint": "node --check server.js"
   },
   "dependencies": {
+    "@netlify/blobs": "^11.1.13",
     "express": "^5.3.0",
     "multer": "^2.5.0",
     "three": "^0.187.0"

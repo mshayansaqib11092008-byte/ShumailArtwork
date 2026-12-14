@@ -1,4 +1,10 @@
-import { json, checkPassword, getAuthMode, makeToken } from "../lib/util.mjs";
+import {
+  json,
+  checkPassword,
+  getAuthMode,
+  makeToken,
+  setAdminSessionCookieHeader,
+} from "../lib/util.mjs";
 
 export default async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -13,7 +19,8 @@ export default async (req) => {
   if (!(await checkPassword(body.password))) {
     return json({ error: "Invalid password." }, 401);
   }
-  return json({ token: makeToken() });
+  const token = await makeToken();
+  return json({ token }, 200, { "Set-Cookie": setAdminSessionCookieHeader(token) });
 };
 
 export const config = { path: "/api/login" };

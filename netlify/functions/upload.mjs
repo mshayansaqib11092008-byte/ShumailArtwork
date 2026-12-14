@@ -8,7 +8,7 @@ const ALLOWED = {
 
 export default async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  if (!isAdmin(req)) return unauthorized();
+  if (!(await isAdmin(req))) return unauthorized();
 
   let form;
   try { form = await req.formData(); } catch (e) { return json({ error: "Invalid upload" }, 400); }

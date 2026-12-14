@@ -1,4 +1,15 @@
-import { json, getAuthMode, hashPassword, makeToken, store } from "../lib/util.mjs";
+import {
+  json,
+  getAuthMode,
+  hashPassword,
+  makeToken,
+  store,
+  parseCookies,
+  verifyToken,
+  ADMIN_COOKIE_NAME,
+  setAdminSessionCookieHeader,
+  clearAdminSessionCookieHeader,
+} from "../lib/util.mjs";
 
 export default async (req) => {
   const url = new URL(req.url);
@@ -6,6 +17,17 @@ export default async (req) => {
   if (req.method === "GET" && url.pathname.endsWith("/status")) {
     const st = await getAuthMode();
     return json({ configured: st.configured, mode: st.mode });
+  }
+
+  if (req.method === "GET" && url.pathname.endsWith("/session")) {
+    const h = req.headers.get("authorization") || "";
+    const bearer = h.startsWith("Bearer ") ? h.slice(7).trim() : "";
+    const cookies = parseCookies(req);
+    const cookieToken = cookies[ADMIN_COOKIE_NAME] || "";
+    const authenticated =
+      (bearer && (await verifyToken(bearer))) ||
+      (cookieToken && (await verifyToken(cookieToken)));
+    return json({ authenticated: !!authenticated });
   }
 
   if (req.method === "POST" && url.pathname.endsWith("/setup")) {
@@ -21,10 +43,21 @@ export default async (req) => {
     }
     const record = hashPassword(pw);
     await store().setJSON("admin-auth", record);
-    return json({ token: makeToken(), configured: true, mode: "claimed" }, 201);
+    const token = await makeToken();
+    return json(
+      { token, configured: true, mode: "claimed" },
+      201,
+      { "Set-Cookie": setAdminSessionCookieHeader(token) }
+    );
+  }
+
+  if (req.method === "POST" && url.pathname.endsWith("/logout")) {
+    return json({ ok: true }, 200, { "Set-Cookie": clearAdminSessionCookieHeader() });
   }
 
   return json({ error: "Method not allowed" }, 405);
 };
 
-export const config = { path: ["/api/auth/status", "/api/auth/setup"] };
+export const config = {
+  path: ["/api/auth/status", "/api/auth/setup", "/api/auth/session", "/api/logout"],
+};

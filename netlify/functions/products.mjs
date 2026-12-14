@@ -4,8 +4,28 @@ const clean = (b, old = {}) => {
   const features = Array.isArray(b.features)
     ? b.features
     : String(b.features || "").split("\n");
-  const image = String(b.image || old.image || "/assets/images/hero.png").trim();
-  const prevImages = Array.isArray(old.images) ? old.images.slice(1) : [];
+  const inputImages = Array.isArray(b.images)
+    ? b.images
+    : typeof b.images === "string"
+      ? b.images.split(/[\n,]/).map((s) => s.trim()).filter(Boolean)
+      : old.images || [];
+  const rawMain = String(b.image || "").trim();
+  const combined = [...(rawMain ? [rawMain] : []), ...inputImages]
+    .map((i) => String(i).trim())
+    .filter(Boolean);
+  const seen = new Set();
+  const uniqueImages = [];
+  for (const img of combined) {
+    const norm = img.replace(/^\/+/, "");
+    if (!seen.has(norm)) {
+      seen.add(norm);
+      uniqueImages.push(img);
+    }
+  }
+  if (uniqueImages.length === 0) {
+    uniqueImages.push(old.image || "/assets/images/hero.png");
+  }
+
   return {
     id: old.id,
     categoryId: String(b.categoryId || old.categoryId || "").trim(),
@@ -13,9 +33,9 @@ const clean = (b, old = {}) => {
     tagline: String(b.tagline || "").trim(),
     description: String(b.description || "").trim(),
     price: Number(b.price) || 0,
-    image,
-    images: [image, ...prevImages.filter((i) => i !== image)],
-    video: String(b.video ?? old.video ?? "").trim(),
+    image: uniqueImages[0],
+    images: uniqueImages,
+    video: b.video !== undefined ? String(b.video || "").trim() : String(old.video || "").trim(),
     features: features.map((f) => String(f).trim()).filter(Boolean),
     isCustom: !!b.isCustom,
   };
@@ -35,7 +55,7 @@ export default async (req) => {
     });
   }
 
-  if (!isAdmin(req)) return unauthorized();
+  if (!(await isAdmin(req))) return unauthorized();
   const list = await loadProducts(req);
   let body = {};
   if (req.method !== "DELETE") { try { body = await req.json(); } catch (e) { return json({ error: "Invalid JSON" }, 400); } }

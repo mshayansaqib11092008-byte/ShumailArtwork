@@ -39,7 +39,7 @@ export default async (req) => {
   }
 
   /* Everything else is admin-only */
-  if (!isAdmin(req)) return unauthorized();
+  if (!(await isAdmin(req))) return unauthorized();
 
   if (req.method === "GET") {
     const { blobs } = await s.list({ prefix: "orders/" });
