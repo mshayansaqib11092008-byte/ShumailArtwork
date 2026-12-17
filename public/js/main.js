@@ -387,5 +387,131 @@ document.addEventListener("layout:ready", () => {
 
   window.StudioFX = { refresh: refreshInteractiveFX };
   refreshInteractiveFX();
+
+  // 4. Interactive Cursor & Mobile Touch Prism Wave on Blueish-White Order Modals
+  if (!reducedMotion) {
+    let modalGlowRaf = 0;
+    let activeCard = null;
+    let targetX = 50;
+    let targetY = 28;
+    let currX = 50;
+    let currY = 28;
+    let deactivateTimer = 0;
+
+    const getOpenModalCard = () => {
+      const successModal = document.getElementById("order-success-modal");
+      if (successModal && !successModal.classList.contains("hidden")) {
+        return successModal.querySelector(".order-success-card");
+      }
+      const orderModal = document.getElementById("order-modal");
+      if (orderModal && !orderModal.classList.contains("hidden")) {
+        return orderModal.querySelector(".order-modal-card");
+      }
+      return null;
+    };
+
+    const tickOrderModalGlow = () => {
+      modalGlowRaf = 0;
+      const card = activeCard;
+      if (!card) return;
+      const dx = targetX - currX;
+      const dy = targetY - currY;
+      currX += dx * 0.28;
+      currY += dy * 0.28;
+
+      const rect = card.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        const px = (currX / 100) * rect.width;
+        const py = (currY / 100) * rect.height;
+        card.style.setProperty("--omx", `${px.toFixed(1)}px`);
+        card.style.setProperty("--omy", `${py.toFixed(1)}px`);
+        card.style.setProperty("--omx-p", currX.toFixed(1));
+        card.style.setProperty("--omy-p", currY.toFixed(1));
+      }
+
+      if (Math.abs(dx) > 0.15 || Math.abs(dy) > 0.15) {
+        modalGlowRaf = requestAnimationFrame(tickOrderModalGlow);
+      }
+    };
+
+    const driveModalGlow = (clientX, clientY, explicitCard) => {
+      const card = explicitCard || getOpenModalCard();
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      activeCard = card;
+      if (deactivateTimer) {
+        clearTimeout(deactivateTimer);
+        deactivateTimer = 0;
+      }
+
+      const clampedX = Math.max(0, Math.min(rect.width, clientX - rect.left));
+      const clampedY = Math.max(0, Math.min(rect.height, clientY - rect.top));
+      targetX = (clampedX / rect.width) * 100;
+      targetY = (clampedY / rect.height) * 100;
+
+      if (!card.classList.contains("is-pointer-active")) {
+        currX = targetX;
+        currY = targetY;
+        card.classList.add("is-pointer-active");
+      }
+
+      if (!modalGlowRaf) {
+        modalGlowRaf = requestAnimationFrame(tickOrderModalGlow);
+      }
+    };
+
+    const scheduleDeactivate = (card, delayMs) => {
+      if (!card) return;
+      if (deactivateTimer) clearTimeout(deactivateTimer);
+      deactivateTimer = setTimeout(() => {
+        card.classList.remove("is-pointer-active");
+        deactivateTimer = 0;
+      }, delayMs);
+    };
+
+    document.addEventListener("pointermove", (e) => {
+      if (e.pointerType === "touch") {
+        const openCard = getOpenModalCard();
+        if (openCard) driveModalGlow(e.clientX, e.clientY, openCard);
+        return;
+      }
+      if (!(e.target instanceof Element)) return;
+      const card = e.target.closest(".order-modal-card, .order-success-card");
+      if (card) driveModalGlow(e.clientX, e.clientY, card);
+    }, { passive: true });
+
+    document.addEventListener("pointerout", (e) => {
+      if (e.pointerType === "touch" || !(e.target instanceof Element)) return;
+      const card = e.target.closest(".order-modal-card, .order-success-card");
+      if (card && !card.contains(e.relatedTarget)) {
+        card.classList.remove("is-pointer-active");
+      }
+    });
+
+    // Touch events (iOS Safari & Android Chrome) so left/right finger swipes anywhere over the open modal animate smoothly
+    document.addEventListener("touchstart", (e) => {
+      const openCard = getOpenModalCard();
+      if (!openCard || !e.touches || !e.touches[0]) return;
+      driveModalGlow(e.touches[0].clientX, e.touches[0].clientY, openCard);
+    }, { passive: true });
+
+    document.addEventListener("touchmove", (e) => {
+      const openCard = getOpenModalCard();
+      if (!openCard || !e.touches || !e.touches[0]) return;
+      driveModalGlow(e.touches[0].clientX, e.touches[0].clientY, openCard);
+    }, { passive: true });
+
+    document.addEventListener("touchend", () => {
+      const openCard = getOpenModalCard();
+      if (openCard) scheduleDeactivate(openCard, 900);
+    }, { passive: true });
+
+    document.addEventListener("touchcancel", () => {
+      const openCard = getOpenModalCard();
+      if (openCard) scheduleDeactivate(openCard, 600);
+    }, { passive: true });
+  }
 });
 

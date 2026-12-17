@@ -2935,19 +2935,36 @@ body:not([data-page="home"]):not(.has-light-top):not(.has-light-top-desktop) .he
 
 /* Cart Drawer & Order Modals Layering */
 #cart-backdrop {
-  z-index: 60 !important;
+  z-index: 99990 !important;
+  background-color: rgba(6, 10, 22, 0.68) !important;
 }
 
 #cart-drawer {
-  z-index: 70 !important;
+  z-index: 99991 !important;
+  background-color: #0b0e18 !important;
+}
+
+#cart-drawer-footer {
+  background-color: #070911 !important;
+}
+
+.cart-confirm-btn {
+  background: linear-gradient(125deg, #0284c7 0%, #2563eb 48%, #7c3aed 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 10px 26px rgba(37, 99, 235, 0.35) !important;
+}
+
+.cart-confirm-btn:hover {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
 }
 
 #order-modal {
-  z-index: 80 !important;
+  z-index: 99995 !important;
 }
 
 #order-success-modal {
-  z-index: 90 !important;
+  z-index: 99998 !important;
 }
 
 /* ==========================================================================
@@ -4464,6 +4481,466 @@ body:not([data-page="home"]):not(.has-light-top):not(.has-light-top-desktop) .he
 .studio-story-connect-link:hover svg {
   color: #e879f9;
 }
+
+/* ==========================================================================
+   Vibrant Blueish-White Pearl Order Confirmation & Success Modals
+   High-Contrast Black Typography + Cursor-Reactive Prism Glow Animation
+   ========================================================================== */
+.order-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 35%, rgba(14, 165, 233, 0.16), rgba(4, 7, 17, 0.84) 70%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.order-modal-card {
+  position: relative;
+  width: 100%;
+  max-width: 34rem;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: linear-gradient(145deg, #ffffff 0%, #f0f8ff 36%, #dff1ff 72%, #eef2ff 100%);
+  border: 1.5px solid rgba(56, 189, 248, 0.55);
+  box-shadow:
+    0 28px 80px rgba(2, 132, 199, 0.32),
+    0 14px 36px rgba(15, 23, 42, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  color: #090d16;
+  touch-action: pan-y;
+  --omx: 50%;
+  --omy: 28%;
+  --omx-p: 50;
+  --omy-p: 28;
+  transition: box-shadow 0.35s ease, border-color 0.35s ease;
+}
+
+.order-modal-card.is-pointer-active {
+  border-color: rgba(14, 165, 233, 0.85);
+  box-shadow:
+    0 32px 90px rgba(14, 165, 233, 0.42),
+    0 16px 42px rgba(79, 70, 229, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+@media (max-width: 639px) {
+  .order-modal-card {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    max-height: 93vh;
+  }
+}
+
+/* Living Aqua-Pearl Ambient Shimmer Layer */
+.order-modal-ambient {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 14% 12%, rgba(56, 189, 248, 0.24) 0%, transparent 48%),
+    radial-gradient(circle at 88% 82%, rgba(99, 102, 241, 0.18) 0%, transparent 50%),
+    radial-gradient(circle at 82% 16%, rgba(167, 139, 250, 0.16) 0%, transparent 42%);
+  animation: orderModalAurora 9s ease-in-out infinite alternate;
+}
+
+@keyframes orderModalAurora {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(-1.5%, 1.5%, 0) scale(1.04);
+    opacity: 1;
+  }
+}
+
+/* Interactive Cursor-Tracking Blue-White Prism Light Layer */
+.order-modal-cursor-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.68;
+  background:
+    radial-gradient(
+      175px circle at var(--omx, 50%) var(--omy, 28%),
+      rgba(255, 255, 255, 0.98) 0%,
+      rgba(224, 242, 254, 0.76) 44%,
+      transparent 78%
+    ),
+    radial-gradient(
+      380px circle at var(--omx, 50%) var(--omy, 28%),
+      rgba(14, 165, 233, 0.36) 0%,
+      rgba(59, 130, 246, 0.26) 36%,
+      rgba(139, 92, 246, 0.18) 64%,
+      transparent 82%
+    ),
+    linear-gradient(
+      125deg,
+      transparent 14%,
+      rgba(56, 189, 248, 0.22) calc(var(--omx-p, 50) * 0.62% + 12%),
+      rgba(255, 255, 255, 0.9) calc(var(--omx-p, 50) * 0.62% + 20%),
+      rgba(167, 139, 250, 0.2) calc(var(--omx-p, 50) * 0.62% + 28%),
+      transparent 88%
+    );
+  transition: opacity 0.45s ease;
+}
+
+.order-modal-card.is-pointer-active .order-modal-cursor-glow,
+.order-success-card.is-pointer-active .order-modal-cursor-glow {
+  opacity: 1;
+}
+
+.order-modal-prism-bar {
+  position: relative;
+  z-index: 3;
+  height: 4px;
+  width: 100%;
+  flex-shrink: 0;
+  background: linear-gradient(90deg, #38bdf8 0%, #2563eb 28%, #8b5cf6 56%, #ec4899 82%, #38bdf8 100%);
+  background-size: 200% 100%;
+  animation: headerPrismFlow 4.5s linear infinite;
+}
+
+.order-modal-header {
+  position: relative;
+  z-index: 2;
+  padding: 1.35rem 1.5rem 1rem;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.1);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-shrink: 0;
+}
+
+.order-modal-kicker {
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  color: #0284c7;
+  margin-bottom: 0.25rem;
+}
+
+.order-modal-title {
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #060913;
+  line-height: 1.2;
+}
+
+.order-modal-subtitle {
+  font-size: 0.8rem;
+  color: #334155;
+  margin-top: 0.25rem;
+  font-weight: 400;
+}
+
+.order-modal-close {
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #334155;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.order-modal-close:hover {
+  background: #ffffff;
+  color: #060913;
+  transform: rotate(90deg);
+}
+
+.order-modal-summary {
+  position: relative;
+  z-index: 2;
+  padding: 0.8rem 1.5rem;
+  background: rgba(219, 234, 254, 0.58);
+  border-bottom: 1px solid rgba(14, 165, 233, 0.2);
+  max-height: 7.5rem;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+
+.order-summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  font-size: 0.82rem;
+}
+
+.order-summary-row:last-child {
+  border-bottom: 0;
+}
+
+.order-summary-name {
+  color: #090d16;
+  font-weight: 600;
+}
+
+.order-summary-qty {
+  color: #475569;
+  font-weight: 500;
+  margin-left: 0.25rem;
+}
+
+.order-summary-price {
+  color: #0369a1;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  margin-left: 1rem;
+  flex-shrink: 0;
+}
+
+.order-modal-form {
+  position: relative;
+  z-index: 2;
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+
+.order-modal-fields {
+  padding: 1.25rem 1.5rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.95rem 1rem;
+}
+
+.order-field-full {
+  grid-column: span 2 / span 2;
+}
+
+.order-field-half {
+  grid-column: span 2 / span 2;
+}
+
+@media (min-width: 640px) {
+  .order-field-half {
+    grid-column: span 1 / span 1;
+  }
+}
+
+.order-modal-label {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: #0f172a;
+  margin-bottom: 0.4rem;
+}
+
+.order-modal-optional {
+  color: #475569;
+  font-weight: 500;
+}
+
+.order-modal-input {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1.5px solid rgba(14, 165, 233, 0.3);
+  border-radius: 0.6rem;
+  padding: 0.72rem 0.9rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #060913;
+  box-shadow: 0 2px 8px rgba(14, 165, 233, 0.06);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.order-modal-input::placeholder {
+  color: #64748b;
+  font-weight: 400;
+}
+
+.order-modal-input:focus {
+  outline: none;
+  background: #ffffff;
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3.5px rgba(56, 189, 248, 0.26);
+}
+
+.order-modal-footer {
+  padding: 0.25rem 1.5rem 1.45rem;
+  flex-shrink: 0;
+}
+
+.order-modal-total-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 0 0.95rem;
+  border-top: 1px solid rgba(15, 23, 42, 0.12);
+}
+
+.order-modal-total-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: #0f172a;
+}
+
+.order-modal-total-val {
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #060913;
+}
+
+.order-modal-submit-btn {
+  position: relative;
+  width: 100%;
+  height: 3.4rem;
+  border-radius: 0.75rem;
+  border: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #ffffff;
+  background: linear-gradient(120deg, #0284c7 0%, #2563eb 45%, #7c3aed 100%);
+  background-size: 160% 100%;
+  box-shadow: 0 12px 28px rgba(37, 99, 235, 0.35), 0 0 18px rgba(56, 189, 248, 0.25);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, background-position 0.35s ease;
+}
+
+.order-modal-submit-btn:hover {
+  background-position: 100% 0%;
+  transform: translateY(-2px);
+  box-shadow: 0 16px 34px rgba(37, 99, 235, 0.44), 0 0 24px rgba(124, 58, 237, 0.32);
+}
+
+.order-modal-submit-btn:active {
+  transform: scale(0.98);
+}
+
+.order-modal-submit-btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.order-modal-footnote {
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: #334155;
+  margin-top: 0.7rem;
+}
+
+/* Order Success Card Matching Blueish-White Pearl Aesthetic */
+.order-success-card {
+  position: relative;
+  width: 100%;
+  max-width: 24rem;
+  padding: 2rem 1.75rem;
+  border-radius: 1.25rem;
+  text-align: center;
+  overflow: hidden;
+  background: linear-gradient(145deg, #ffffff 0%, #eff6ff 42%, #e0f2fe 80%, #eef2ff 100%);
+  border: 1.5px solid rgba(56, 189, 248, 0.55);
+  box-shadow: 0 28px 80px rgba(2, 132, 199, 0.34), 0 14px 36px rgba(15, 23, 42, 0.45);
+  color: #060913;
+  touch-action: pan-y;
+  --omx: 50%;
+  --omy: 35%;
+  --omx-p: 50;
+  --omy-p: 35;
+}
+
+.order-success-inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.order-success-ring {
+  margin: 0 auto;
+  width: 5rem;
+  height: 5rem;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #0284c7, #6366f1, #ec4899);
+  box-shadow: 0 10px 26px rgba(2, 132, 199, 0.28);
+}
+
+.order-success-ring-inner {
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 9999px;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.order-success-icon {
+  width: 2rem;
+  height: 2rem;
+  color: #0284c7;
+}
+
+.order-success-title {
+  font-family: var(--font-serif);
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: #060913;
+}
+
+.order-success-desc {
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: #334155;
+  margin-top: 0.45rem;
+}
+
+.order-success-strong {
+  color: #060913;
+  font-weight: 700;
+}
+
+.order-success-id {
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.5rem;
+  background: rgba(219, 234, 254, 0.72);
+  border: 1px solid rgba(14, 165, 233, 0.32);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #0369a1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .order-modal-ambient,
+  .order-modal-prism-bar {
+    animation: none;
+  }
+}
+
 
 
 

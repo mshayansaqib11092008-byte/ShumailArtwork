@@ -326,9 +326,9 @@ function openOrderModal() {
 
   if (summary) {
     summary.innerHTML = cart.map(item => `
-      <div class="flex justify-between items-center py-1 border-b border-white/5 last:border-0">
-        <span class="text-gray-300">${item.name} <span class="text-gray-500">× ${item.quantity}</span></span>
-        <span class="text-primary font-mono ml-4 shrink-0">${formatPrice(item.price * item.quantity)}</span>
+      <div class="order-summary-row">
+        <span class="order-summary-name">${item.name}<span class="order-summary-qty"> × ${item.quantity}</span></span>
+        <span class="order-summary-price">${formatPrice(item.price * item.quantity)}</span>
       </div>
     `).join("");
   }
@@ -343,6 +343,7 @@ function openOrderModal() {
 
   closeCart();
   modal.classList.remove("hidden");
+  document.body.style.overflow = "hidden";
 
   if (typeof lucide !== "undefined") lucide.createIcons();
 }
@@ -350,6 +351,7 @@ function openOrderModal() {
 function closeOrderModal() {
   const modal = document.getElementById("order-modal");
   if (modal) modal.classList.add("hidden");
+  document.body.style.overflow = "";
 }
 
 async function submitOrder(e) {

@@ -489,8 +489,7 @@
         </div>
         <p class="text-xs text-muted-foreground font-light leading-relaxed">Our team confirms your order within 24 hours. Free delivery across Karachi.</p>
         <button onclick="openOrderModal()"
-           class="w-full h-14 rounded-none text-sm tracking-widest uppercase font-semibold flex items-center justify-center gap-3 text-[#05060b] transition-all hover:opacity-95 active:scale-[0.98]"
-           style="background: linear-gradient(135deg, #ffffff 0%, #bae6fd 48%, #e9d5ff 100%)">
+           class="cart-confirm-btn w-full h-14 rounded-none text-sm tracking-widest uppercase font-semibold flex items-center justify-center gap-3 transition-all active:scale-[0.98]">
             <i data-lucide="package-check" class="w-5 h-5"></i>
             <span>Confirm My Order</span>
         </button>
@@ -503,79 +502,82 @@
     </div>
 </div>
 
-<div id="order-modal" class="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4 hidden">
-    <div onclick="closeOrderModal()" class="absolute inset-0 bg-black/75 backdrop-blur-sm"></div>
-    <div class="relative bg-[#0a0c14] border border-white/15 w-full sm:max-w-lg sm:rounded-2xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden">
-        <div class="px-6 pt-6 pb-4 border-b border-white/10 flex items-center justify-between shrink-0">
+<div id="order-modal" class="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4 hidden" role="dialog" aria-modal="true" aria-labelledby="order-modal-heading">
+    <div onclick="closeOrderModal()" class="order-modal-backdrop"></div>
+    <div class="order-modal-card">
+        <div class="order-modal-ambient" aria-hidden="true"></div>
+        <div class="order-modal-cursor-glow" aria-hidden="true"></div>
+        <div class="order-modal-prism-bar" aria-hidden="true"></div>
+        <div class="order-modal-header">
             <div>
-                <div class="h-[2px] w-12 mb-3" style="background: linear-gradient(90deg, #ffffff, #38bdf8, #e879f9)"></div>
-                <h3 class="font-serif text-xl text-white tracking-wide">Confirm Your Order</h3>
-                <p class="text-xs text-gray-400 mt-1">We'll deliver it right to your door</p>
+                <p class="order-modal-kicker">Shumail's Studio Concierge</p>
+                <h3 id="order-modal-heading" class="order-modal-title">Confirm Your Order</h3>
+                <p class="order-modal-subtitle">We'll deliver it right to your door</p>
             </div>
-            <button onclick="closeOrderModal()" class="text-gray-500 hover:text-white transition p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+            <button type="button" onclick="closeOrderModal()" class="order-modal-close" aria-label="Close order confirmation">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
         </div>
-        <div id="modal-order-summary" class="px-6 py-3 bg-black/20 border-b border-white/5 text-xs text-gray-300 max-h-28 overflow-y-auto shrink-0"></div>
-        <form id="order-form" class="overflow-y-auto flex-1" onsubmit="submitOrder(event)">
-            <div class="px-6 py-5 space-y-4">
-                <div class="grid grid-cols-2 gap-4">
-                    <div class="col-span-2">
-                        <label class="block text-[10px] uppercase tracking-widest text-gray-400 mb-1.5">Full Name *</label>
-                        <input type="text" id="order-name" required placeholder="e.g. Amna Malik" class="w-full bg-[#131622] border border-white/12 text-white text-sm px-4 py-3 focus:outline-none focus:border-[#38bdf8] placeholder-gray-600 transition">
-                    </div>
-                    <div class="col-span-2 sm:col-span-1">
-                        <label class="block text-[10px] uppercase tracking-widest text-gray-400 mb-1.5">Phone / WhatsApp *</label>
-                        <input type="tel" id="order-phone" required placeholder="+92 3XX XXXXXXX" class="w-full bg-[#131622] border border-white/12 text-white text-sm px-4 py-3 focus:outline-none focus:border-[#38bdf8] placeholder-gray-600 transition">
-                    </div>
-                    <div class="col-span-2 sm:col-span-1">
-                        <label class="block text-[10px] uppercase tracking-widest text-gray-400 mb-1.5">City *</label>
-                        <input type="text" id="order-city" required placeholder="e.g. Karachi" class="w-full bg-[#131622] border border-white/12 text-white text-sm px-4 py-3 focus:outline-none focus:border-[#38bdf8] placeholder-gray-600 transition">
-                    </div>
-                    <div class="col-span-2">
-                        <label class="block text-[10px] uppercase tracking-widest text-gray-400 mb-1.5">Delivery Address *</label>
-                        <textarea id="order-address" required rows="2" placeholder="House/Flat no., Street, Area..." class="w-full bg-[#131622] border border-white/12 text-white text-sm px-4 py-3 focus:outline-none focus:border-[#38bdf8] placeholder-gray-600 transition resize-none"></textarea>
-                    </div>
-                    <div class="col-span-2">
-                        <label class="block text-[10px] uppercase tracking-widest text-gray-400 mb-1.5">Special Instructions <span class="text-gray-600">(optional)</span></label>
-                        <textarea id="order-notes" rows="2" placeholder="Any special requests, packaging notes, gift wrapping..." class="w-full bg-[#131622] border border-white/12 text-white text-sm px-4 py-3 focus:outline-none focus:border-[#38bdf8] placeholder-gray-600 transition resize-none"></textarea>
-                    </div>
+        <div id="modal-order-summary" class="order-modal-summary"></div>
+        <form id="order-form" class="order-modal-form" onsubmit="submitOrder(event)">
+            <div class="order-modal-fields">
+                <div class="order-field-full">
+                    <label for="order-name" class="order-modal-label">Full Name *</label>
+                    <input type="text" id="order-name" required placeholder="e.g. Amna Malik" class="order-modal-input">
+                </div>
+                <div class="order-field-half">
+                    <label for="order-phone" class="order-modal-label">Phone / WhatsApp *</label>
+                    <input type="tel" id="order-phone" required placeholder="+92 3XX XXXXXXX" class="order-modal-input">
+                </div>
+                <div class="order-field-half">
+                    <label for="order-city" class="order-modal-label">City *</label>
+                    <input type="text" id="order-city" required placeholder="e.g. Karachi" class="order-modal-input">
+                </div>
+                <div class="order-field-full">
+                    <label for="order-address" class="order-modal-label">Delivery Address *</label>
+                    <textarea id="order-address" required rows="2" placeholder="House/Flat no., Street, Area..." class="order-modal-input resize-none"></textarea>
+                </div>
+                <div class="order-field-full">
+                    <label for="order-notes" class="order-modal-label">Special Instructions <span class="order-modal-optional">(optional)</span></label>
+                    <textarea id="order-notes" rows="2" placeholder="Any special requests, packaging notes, gift wrapping..." class="order-modal-input resize-none"></textarea>
                 </div>
             </div>
-            <div class="px-6 pb-6 space-y-3 shrink-0">
-                <div class="flex items-center justify-between py-2 border-t border-white/5">
-                    <span class="text-xs text-gray-400 uppercase tracking-widest">Total</span>
-                    <span id="modal-total" class="font-serif text-lg text-white"></span>
+            <div class="order-modal-footer">
+                <div class="order-modal-total-row">
+                    <span class="order-modal-total-label">Total</span>
+                    <span id="modal-total" class="order-modal-total-val"></span>
                 </div>
-                <button type="submit" id="order-submit-btn"
-                        class="w-full h-14 rounded-none text-sm tracking-widest uppercase font-bold flex items-center justify-center gap-3 text-[#05060b] transition-all hover:opacity-95 active:scale-[0.98]"
-                        style="background: linear-gradient(135deg, #ffffff 0%, #bae6fd 48%, #e9d5ff 100%)">
+                <button type="submit" id="order-submit-btn" class="order-modal-submit-btn">
                     <i data-lucide="check-circle" class="w-5 h-5"></i>
                     <span id="order-submit-text">Place My Order</span>
                 </button>
-                <p class="text-center text-[10px] text-gray-600">We'll confirm via WhatsApp or call within 24 hours</p>
+                <p class="order-modal-footnote">We'll confirm via WhatsApp or call within 24 hours</p>
             </div>
         </form>
     </div>
 </div>
 
-<div id="order-success-modal" class="fixed inset-0 z-[70] flex items-center justify-center p-4 hidden">
-    <div class="absolute inset-0 bg-black/80 backdrop-blur-sm"></div>
-    <div class="relative bg-[#0a0c14] border border-white/15 sm:rounded-2xl p-8 max-w-sm w-full text-center space-y-5 shadow-2xl">
-        <div class="mx-auto w-20 h-20 rounded-full flex items-center justify-center" style="background: linear-gradient(135deg, #ffffff, #38bdf8, #e879f9)">
-            <div class="w-[74px] h-[74px] rounded-full bg-[#0a0c14] flex items-center justify-center">
-                <i data-lucide="package-check" class="w-8 h-8 text-[#7dd3fc]"></i>
+<div id="order-success-modal" class="fixed inset-0 flex items-center justify-center p-4 hidden" role="dialog" aria-modal="true" aria-label="Order Confirmed">
+    <div class="order-modal-backdrop"></div>
+    <div class="order-success-card">
+        <div class="order-modal-ambient" aria-hidden="true"></div>
+        <div class="order-modal-cursor-glow" aria-hidden="true"></div>
+        <div class="order-success-inner">
+            <div class="order-success-ring">
+                <div class="order-success-ring-inner">
+                    <i data-lucide="package-check" class="order-success-icon"></i>
+                </div>
             </div>
+            <div>
+                <p class="order-modal-kicker">Order Confirmed</p>
+                <h3 class="order-success-title">Shukria!</h3>
+                <p class="order-success-desc">Your order has been received. We'll reach out within <strong class="order-success-strong">24 hours</strong> to confirm your delivery.</p>
+            </div>
+            <div id="success-order-id" class="order-success-id"></div>
+            <button type="button" onclick="closeSuccessModal()" class="order-modal-submit-btn">
+                Continue Exploring
+            </button>
         </div>
-        <div>
-            <p class="text-[10px] uppercase tracking-widest text-[#7dd3fc] mb-1">Order Confirmed!</p>
-            <h3 class="font-serif text-2xl text-white">Shukria!</h3>
-            <p class="text-sm text-gray-400 mt-2 leading-relaxed">Your order has been received. We'll reach out within <strong class="text-white">24 hours</strong> to confirm your delivery.</p>
-        </div>
-        <div id="success-order-id" class="py-2 px-4 bg-white/5 border border-white/10 text-xs text-gray-300 font-mono"></div>
-        <button onclick="closeSuccessModal()"
-                class="w-full py-3 rounded-none text-xs uppercase tracking-widest font-bold text-[#05060b] transition"
-                style="background: linear-gradient(135deg, #ffffff, #bae6fd, #e9d5ff)">
-            Continue Exploring
-        </button>
     </div>
 </div>
 
