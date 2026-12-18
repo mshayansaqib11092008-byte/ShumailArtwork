@@ -19,6 +19,10 @@ const envPassword = () => String(process.env.ADMIN_PASSWORD || "").trim();
 export async function getSigningSecret() {
   const envSec = String(process.env.SESSION_SECRET || "").trim();
   if (envSec) return envSec;
+  const envPw = envPassword();
+  if (envPw) {
+    return crypto.createHmac("sha256", "shizz-studio-session-key-v1").update(envPw).digest("hex");
+  }
   if (cachedSecret) return cachedSecret;
   try {
     const s = store();

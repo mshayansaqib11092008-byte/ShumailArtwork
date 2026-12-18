@@ -11,12 +11,42 @@ function formatPrice(amount) {
   return "Rs. " + Number(amount).toLocaleString("en-PK");
 }
 
+function safeCartMedia(src) {
+  const s = String(src || "").trim();
+  if (!s) return "/assets/images/hero.png";
+  if (/^(javascript|vbscript|data:text|data:application):/i.test(s)) return "/assets/images/hero.png";
+  if (/^(https?:)?\/\//i.test(s) || s.startsWith("/") || s.startsWith("./") || s.startsWith("../") || /^data:image\//i.test(s)) {
+    return s;
+  }
+  return "/" + s.replace(/^\/+/, "");
+}
+
+function escCartHtml(val) {
+  return String(val ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  }[c]));
+}
+
 /* ─── LocalStorage Cart ────────────────────── */
 
 function getCart() {
   try {
     const raw = localStorage.getItem(CART_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
+    const parsed = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((item) => item && (item.id || item.name))
+      .map((item) => ({
+        id:       String(item.id || ""),
+        name:     String(item.name || "Artisan Piece"),
+        price:    Math.max(0, Number(item.price) || 0),
+        image:    safeCartMedia(item.image),
+        quantity: Math.max(1, parseInt(item.quantity, 10) || 1),
+      }));
   } catch (e) {
     return [];
   }
@@ -34,18 +64,22 @@ function saveCart(cart) {
 /* ─── Cart Operations ───────────────────────── */
 
 function addToCart(product, qty = 1, triggerEl = null) {
+  if (!product || !product.id) return;
+  const safeQty = Math.max(1, Math.min(99, parseInt(qty, 10) || 1));
+  const safePrice = Math.max(0, Number(product.price) || 0);
+  const safeImage = safeCartMedia(product.image);
   const cart = getCart();
-  const existingIndex = cart.findIndex((item) => item.id === product.id);
+  const existingIndex = cart.findIndex((item) => item.id === String(product.id));
 
   if (existingIndex > -1) {
-    cart[existingIndex].quantity += qty;
+    cart[existingIndex].quantity = Math.min(99, cart[existingIndex].quantity + safeQty);
   } else {
     cart.push({
-      id:       product.id,
-      name:     product.name,
-      price:    Number(product.price),
-      image:    product.image || "/assets/images/hero.png",
-      quantity: qty,
+      id:       String(product.id),
+      name:     String(product.name || "Artisan Piece"),
+      price:    safePrice,
+      image:    safeImage,
+      quantity: safeQty,
     });
   }
 
@@ -53,31 +87,35 @@ function addToCart(product, qty = 1, triggerEl = null) {
 
   // Fly-to-cart animation then open drawer
   if (triggerEl) {
-    flyToCart(product.image || "/assets/images/hero.png", triggerEl, () => {
-      showToast("✨ " + product.name + " added to your collection");
+    flyToCart(safeImage, triggerEl, () => {
+      showToast("✨ " + String(product.name || "Piece") + " added to your collection");
       openCart();
     });
   } else {
-    showToast("✨ " + product.name + " added to your collection");
+    showToast("✨ " + String(product.name || "Piece") + " added to your collection");
     openCart();
   }
 }
 
 function updateCartQty(id, delta) {
   let cart = getCart();
-  const item = cart.find((i) => i.id === id);
+  const targetId = String(id);
+  const item = cart.find((i) => i.id === targetId);
   if (!item) return;
 
   item.quantity += delta;
   if (item.quantity <= 0) {
-    cart = cart.filter((i) => i.id !== id);
+    cart = cart.filter((i) => i.id !== targetId);
+  } else {
+    item.quantity = Math.min(99, item.quantity);
   }
   saveCart(cart);
 }
 
 function removeFromCart(id) {
+  const targetId = String(id);
   let cart = getCart();
-  cart = cart.filter((i) => i.id !== id);
+  cart = cart.filter((i) => i.id !== targetId);
   saveCart(cart);
 }
 
@@ -87,13 +125,25 @@ function clearCart() {
 
 /* ─── Fly-to-Cart Animation ─────────────────── */
 
+function getVisibleCartTarget() {
+  const candidates = [
+    ...document.querySelectorAll("[data-action='open-cart']"),
+    document.getElementById("cart-badge-mobile"),
+    document.getElementById("cart-badge"),
+  ].filter(Boolean);
+  for (const el of candidates) {
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) return el;
+  }
+  return candidates[0] || null;
+}
+
 function flyToCart(imgSrc, sourceEl, onComplete) {
   const flyEl  = document.getElementById("fly-item");
   const flyImg = document.getElementById("fly-item-img");
-  const cartIcon = document.querySelector("[data-action='open-cart']") ||
-                   document.getElementById("cart-badge");
+  const cartIcon = getVisibleCartTarget();
 
-  if (!flyEl || !flyImg || !cartIcon) {
+  if (!flyEl || !flyImg || !cartIcon || !sourceEl) {
     if (onComplete) onComplete();
     return;
   }
@@ -102,7 +152,12 @@ function flyToCart(imgSrc, sourceEl, onComplete) {
   const srcRect  = sourceEl.getBoundingClientRect();
   const destRect = cartIcon.getBoundingClientRect();
 
-  flyImg.src = imgSrc;
+  if (destRect.width === 0 && destRect.height === 0) {
+    if (onComplete) onComplete();
+    return;
+  }
+
+  flyImg.src = safeCartMedia(imgSrc);
 
   // Start position: centre of source element
   const startX = srcRect.left + srcRect.width  / 2 - 32;
@@ -203,7 +258,7 @@ function closeCart() {
 
 /* ─── WhatsApp URL Builder ───────────────────── */
 
-function buildWhatsAppUrl() {
+function buildWhatsAppUrl(customer) {
   const cart = getCart();
   if (cart.length === 0) return "#";
 
@@ -214,18 +269,27 @@ function buildWhatsAppUrl() {
     return `• ${item.name} × ${item.quantity} — ${formatPrice(itemTotal)}`;
   });
 
-  const message = [
+  const parts = [
     "🌸 *New Order — Shumail's Studio*",
     "",
     "*Order Details:*",
     ...lines,
     "",
     `*Total: ${formatPrice(total)}*`,
-    "",
-    "Please confirm my order and share shipping details. Thank you! ✨",
-  ].join("\n");
+  ];
 
-  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+  if (customer && (customer.name || customer.phone || customer.city || customer.address)) {
+    parts.push("", "*Delivery Details:*");
+    if (customer.name) parts.push(`Name: ${customer.name}`);
+    if (customer.phone) parts.push(`Phone: ${customer.phone}`);
+    if (customer.city) parts.push(`City: ${customer.city}`);
+    if (customer.address) parts.push(`Address: ${customer.address}`);
+    if (customer.notes) parts.push(`Notes: ${customer.notes}`);
+  }
+
+  parts.push("", "Please confirm my order and share shipping details. Thank you! ✨");
+
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(parts.join("\n"))}`;
 }
 
 /* ─── Cart UI Render ────────────────────────── */
@@ -270,28 +334,32 @@ function updateCartUI() {
 
       if (whatsappBtn) whatsappBtn.href = buildWhatsAppUrl();
 
-      itemsContainer.innerHTML = cart.map((item) => `
+      itemsContainer.innerHTML = cart.map((item) => {
+        const idAttr = escCartHtml(item.id);
+        const safeImg = escCartHtml(safeCartMedia(item.image));
+        const safeName = escCartHtml(item.name);
+        return `
         <div class="flex gap-4 pb-5 border-b border-border/30 last:border-0 animate-fadeIn">
           <div class="w-20 h-24 bg-muted overflow-hidden shrink-0">
-            <img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover"
+            <img src="${safeImg}" alt="${safeName}" class="w-full h-full object-cover"
                  onerror="this.src='/assets/images/hero.png'">
           </div>
           <div class="flex-1 min-w-0">
-            <h3 class="font-serif text-sm text-foreground leading-snug mb-1 truncate">${item.name}</h3>
+            <h3 class="font-serif text-sm text-foreground leading-snug mb-1 truncate">${safeName}</h3>
             <p class="text-primary text-sm font-light mb-3">${formatPrice(item.price)}</p>
             <div class="flex items-center gap-2">
-              <button onclick="updateCartQty('${item.id}', -1)"
+              <button type="button" data-cart-dec="${idAttr}" aria-label="Decrease quantity"
                       class="w-7 h-7 border border-border/60 flex items-center justify-center hover:border-primary transition-colors text-muted-foreground hover:text-foreground">
                 <span class="text-xs">−</span>
               </button>
               <span class="text-sm w-6 text-center tabular-nums text-foreground">${item.quantity}</span>
-              <button onclick="updateCartQty('${item.id}', 1)"
+              <button type="button" data-cart-inc="${idAttr}" aria-label="Increase quantity"
                       class="w-7 h-7 border border-border/60 flex items-center justify-center hover:border-primary transition-colors text-muted-foreground hover:text-foreground">
                 <span class="text-xs">+</span>
               </button>
-              <button onclick="removeFromCart('${item.id}')"
+              <button type="button" data-cart-del="${idAttr}" aria-label="Remove item"
                       class="ml-auto text-muted-foreground hover:text-red-400 transition-colors p-1" title="Remove">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
                 </svg>
@@ -302,7 +370,8 @@ function updateCartUI() {
             <span class="text-sm font-light tracking-wide text-foreground">${formatPrice(item.price * item.quantity)}</span>
           </div>
         </div>
-      `).join("");
+      `;
+      }).join("");
     }
   }
 
@@ -313,20 +382,20 @@ function updateCartUI() {
 
 /* ─── Order Confirmation Modal ───────────────── */
 
-function escCartHtml(val) {
-  return String(val ?? "").replace(/[&<>"']/g, (c) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;",
-  }[c]));
+function readOrderFormCustomer() {
+  return {
+    name:    (document.getElementById("order-name")?.value || "").trim(),
+    phone:   (document.getElementById("order-phone")?.value || "").trim(),
+    city:    (document.getElementById("order-city")?.value || "").trim(),
+    address: (document.getElementById("order-address")?.value || "").trim(),
+    notes:   (document.getElementById("order-notes")?.value || "").trim(),
+  };
 }
 
 function showOrderFormError(message, showWhatsappFallback = false) {
   const errEl = document.getElementById("order-form-error");
   if (!errEl) return;
-  const waHref = showWhatsappFallback ? buildWhatsAppUrl() : "";
+  const waHref = showWhatsappFallback ? buildWhatsAppUrl(readOrderFormCustomer()) : "";
   const fallbackHtml =
     showWhatsappFallback && waHref && waHref !== "#"
       ? ` <a href="${escCartHtml(waHref)}" target="_blank" rel="noopener noreferrer" class="order-modal-error-wa">Send Order via WhatsApp instead</a>`
@@ -348,6 +417,7 @@ function openOrderModal() {
   if (cart.length === 0) return;
 
   const modal   = document.getElementById("order-modal");
+  if (!modal) return;
   const summary = document.getElementById("modal-order-summary");
   const totalEl = document.getElementById("modal-total");
 
@@ -400,11 +470,7 @@ async function submitOrder(e) {
     return;
   }
 
-  const name    = document.getElementById("order-name").value.trim();
-  const phone   = document.getElementById("order-phone").value.trim();
-  const city    = document.getElementById("order-city").value.trim();
-  const address = document.getElementById("order-address").value.trim();
-  const notes   = document.getElementById("order-notes").value.trim();
+  const { name, phone, city, address, notes } = readOrderFormCustomer();
 
   if (!name || !phone || !city || !address) {
     showOrderFormError("Please fill in your name, phone number, city, and delivery address.");
@@ -414,8 +480,8 @@ async function submitOrder(e) {
   const total = cart.reduce((s, i) => s + i.price * i.quantity, 0);
 
   // Loading state
-  btn.disabled = true;
-  btnText.textContent = "Placing Order…";
+  if (btn) btn.disabled = true;
+  if (btnText) btnText.textContent = "Placing Order…";
 
   try {
     const res = await fetch("/api/orders", {
@@ -456,8 +522,8 @@ async function submitOrder(e) {
   } catch (err) {
     showOrderFormError("Network error while placing order.", true);
   } finally {
-    btn.disabled = false;
-    btnText.textContent = "Place My Order";
+    if (btn) btn.disabled = false;
+    if (btnText) btnText.textContent = "Place My Order";
   }
 }
 
@@ -471,6 +537,19 @@ function closeSuccessModal() {
 
 document.addEventListener("layout:ready", () => {
   updateCartUI();
+
+  // Delegated qty/remove actions inside cart drawer
+  const itemsContainer = document.getElementById("cart-items-container");
+  if (itemsContainer) {
+    itemsContainer.addEventListener("click", (e) => {
+      const decBtn = e.target.closest("[data-cart-dec]");
+      if (decBtn) { updateCartQty(decBtn.getAttribute("data-cart-dec"), -1); return; }
+      const incBtn = e.target.closest("[data-cart-inc]");
+      if (incBtn) { updateCartQty(incBtn.getAttribute("data-cart-inc"), 1); return; }
+      const delBtn = e.target.closest("[data-cart-del]");
+      if (delBtn) { removeFromCart(delBtn.getAttribute("data-cart-del")); }
+    });
+  }
 
   // Cart open buttons
   document.querySelectorAll("[data-action='open-cart']").forEach((btn) => {

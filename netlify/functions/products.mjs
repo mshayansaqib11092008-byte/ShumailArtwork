@@ -1,4 +1,4 @@
-import { json, isAdmin, unauthorized, loadProducts, saveProducts, slugify } from "../lib/util.mjs";
+import { json, isAdmin, unauthorized, loadProducts, saveProducts, slugify, sanitizeMediaRef } from "../lib/util.mjs";
 
 const clean = (b, old = {}) => {
   const features = Array.isArray(b.features)
@@ -9,9 +9,9 @@ const clean = (b, old = {}) => {
     : typeof b.images === "string"
       ? b.images.split(/[\n,]/).map((s) => s.trim()).filter(Boolean)
       : old.images || [];
-  const rawMain = String(b.image || "").trim();
+  const rawMain = sanitizeMediaRef(b.image);
   const combined = [...(rawMain ? [rawMain] : []), ...inputImages]
-    .map((i) => String(i).trim())
+    .map((i) => sanitizeMediaRef(i))
     .filter(Boolean);
   const seen = new Set();
   const uniqueImages = [];
@@ -23,20 +23,21 @@ const clean = (b, old = {}) => {
     }
   }
   if (uniqueImages.length === 0) {
-    uniqueImages.push(old.image || "/assets/images/hero.png");
+    uniqueImages.push(sanitizeMediaRef(old.image) || "/assets/images/hero.png");
   }
 
+  const rawVideo = b.video !== undefined ? b.video : old.video;
   return {
     id: old.id,
-    categoryId: String(b.categoryId || old.categoryId || "").trim(),
-    name: String(b.name || "").trim(),
-    tagline: String(b.tagline || "").trim(),
-    description: String(b.description || "").trim(),
+    categoryId: String(b.categoryId || old.categoryId || "").trim().slice(0, 80),
+    name: String(b.name || "").trim().slice(0, 160),
+    tagline: String(b.tagline || "").trim().slice(0, 240),
+    description: String(b.description || "").trim().slice(0, 4000),
     price: Number(b.price) || 0,
     image: uniqueImages[0],
     images: uniqueImages,
-    video: b.video !== undefined ? String(b.video || "").trim() : String(old.video || "").trim(),
-    features: features.map((f) => String(f).trim()).filter(Boolean),
+    video: sanitizeMediaRef(rawVideo),
+    features: features.map((f) => String(f).trim().slice(0, 240)).filter(Boolean),
     isCustom: !!b.isCustom,
   };
 };

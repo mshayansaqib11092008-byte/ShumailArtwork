@@ -21,23 +21,6 @@
         "isCustom": false
     },
     {
-        "id": "nknk",
-        "categoryId": "resin-art",
-        "name": "nknk",
-        "tagline": "fhbm m jnnnb",
-        "description": "oknj ygfyuffcyfiy;g;iu oium mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
-        "price": 8999,
-        "image": "assets/uploads/1793057094_0db63795_MuhammadShayanSaqibBS.jpeg",
-        "images": [
-            "assets/uploads/1793057094_0db63795_MuhammadShayanSaqibBS.jpeg"
-        ],
-        "video": "",
-        "features": [
-            "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh"
-        ],
-        "isCustom": true
-    },
-    {
         "id": "resin-pen",
         "categoryId": "resin-art",
         "name": "Luxury Resin Fountain Pen",

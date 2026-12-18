@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { json, store, isAdmin, unauthorized } from "../lib/util.mjs";
+import { json, store, isAdmin, unauthorized, sanitizeMediaRef } from "../lib/util.mjs";
 
 const STATUSES = ["pending", "confirmed", "shipped", "delivered"];
 const str = (v, max = 500) => String(v ?? "").trim().slice(0, max);
@@ -21,9 +21,9 @@ export default async (req) => {
 
     const cleanItems = items.map((i) => ({
       id: str(i.id, 100), name: str(i.name, 200),
-      price: Number(i.price) || 0,
+      price: Math.max(0, Number(i.price) || 0),
       quantity: Math.max(1, Math.min(99, parseInt(i.quantity, 10) || 1)),
-      image: str(i.image, 500),
+      image: sanitizeMediaRef(i.image),
     }));
     const orderId = "SB-" + crypto.randomBytes(4).toString("hex").toUpperCase();
     const order = {

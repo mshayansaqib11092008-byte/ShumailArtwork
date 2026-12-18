@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { put as blobPut, list as blobList } from "@vercel/blob";
 import express from "express";
 import multer from "multer";
 
@@ -41,6 +42,92 @@ const setJson = (key, val) => {
 const RUNTIME_DATA_DIR = path.join(os.tmpdir(), "shizz-studio-data");
 const READ_ONLY_FS_CODES = new Set(["EROFS", "EACCES", "EPERM"]);
 
+function getRedisConfig() {
+  const url = String(process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || "").trim().replace(/\/+$/, "");
+  const token = String(process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || "").trim();
+  return url && token ? { url, token } : null;
+}
+
+function getBlobToken() {
+  return String(process.env.BLOB_READ_WRITE_TOKEN || "").trim();
+}
+
+async function redisCommand(cmdArray) {
+  const cfg = getRedisConfig();
+  if (!cfg) return null;
+  const res = await fetch(cfg.url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${cfg.token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(cmdArray),
+  });
+  if (!res.ok) throw new Error(`Redis error (${res.status})`);
+  const data = await res.json();
+  return data?.result ?? null;
+}
+
+async function cloudReadJson(key) {
+  if (getRedisConfig()) {
+    try {
+      const raw = await redisCommand(["GET", `shizz:data:${key}`]);
+      if (typeof raw === "string" && raw.length > 0) return JSON.parse(raw);
+    } catch (e) {
+      console.warn(`Redis read skipped for ${key}:`, e.message);
+    }
+  }
+  const blobToken = getBlobToken();
+  if (blobToken) {
+    try {
+      const pathname = `shizz-data/${key}`;
+      const listed = await blobList({ prefix: pathname, limit: 5, token: blobToken });
+      const exact = (listed.blobs || []).find((b) => b.pathname === pathname) || listed.blobs?.[0];
+      if (exact?.url) {
+        const res = await fetch(`${exact.url}?_cb=${Date.now()}`, { cache: "no-store" });
+        if (res.ok) return await res.json();
+      }
+    } catch (e) {
+      console.warn(`Blob read skipped for ${key}:`, e.message);
+    }
+  }
+  return null;
+}
+
+async function cloudWriteJson(key, val) {
+  const serialized = JSON.stringify(val, null, 2);
+  let persisted = false;
+  if (getRedisConfig()) {
+    await redisCommand(["SET", `shizz:data:${key}`, serialized]);
+    persisted = true;
+  }
+  const blobToken = getBlobToken();
+  if (blobToken) {
+    await blobPut(`shizz-data/${key}`, serialized, {
+      access: "public",
+      addRandomSuffix: false,
+      allowOverwrite: true,
+      contentType: "application/json; charset=utf-8",
+      cacheControlMaxAge: 0,
+      token: blobToken,
+    });
+    persisted = true;
+  }
+  return persisted;
+}
+
+async function isLocalDiskWritable() {
+  try {
+    await fs.mkdir(path.dirname(PRODUCTS_FILE), { recursive: true });
+    const probe = path.join(path.dirname(PRODUCTS_FILE), `.probe_${process.pid}_${crypto.randomBytes(3).toString("hex")}`);
+    await fs.writeFile(probe, "1", "utf8");
+    await fs.unlink(probe);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function getFallbackDataPath(filePath) {
   return path.join(RUNTIME_DATA_DIR, path.basename(filePath));
 }
@@ -55,6 +142,11 @@ async function getFileMtimeMs(filePath) {
 }
 
 async function readJsonPreferringFallback(filePath) {
+  const key = path.basename(filePath);
+  const fromCloud = await cloudReadJson(key);
+  if (fromCloud !== null) {
+    return { data: fromCloud, mtime: Date.now(), source: "cloud" };
+  }
   const fbPath = getFallbackDataPath(filePath);
   const fbMtime = await getFileMtimeMs(fbPath);
   if (fbMtime) {
@@ -78,10 +170,19 @@ async function atomicWriteFile(targetPath, content, mode) {
 }
 
 async function writeJsonAtomic(filePath, val, spaces = 2) {
+  const key = path.basename(filePath);
   const prev = writeQueues.get(filePath) || Promise.resolve();
   const next = prev
     .catch(() => {})
     .then(async () => {
+      let cloudErr = null;
+      try {
+        await cloudWriteJson(key, val);
+      } catch (e) {
+        cloudErr = e;
+        console.warn(`Cloud persistence warning for ${key}:`, e.message);
+      }
+
       const content = JSON.stringify(val, null, spaces);
       try {
         const mtime = await atomicWriteFile(filePath, content);
@@ -91,6 +192,7 @@ async function writeJsonAtomic(filePath, val, spaces = 2) {
         const fbPath = getFallbackDataPath(filePath);
         const mtime = await atomicWriteFile(fbPath, content);
         diskMtimes.set(filePath, mtime);
+        if (cloudErr) throw cloudErr;
       }
     });
   writeQueues.set(filePath, next);
@@ -99,9 +201,25 @@ async function writeJsonAtomic(filePath, val, spaces = 2) {
 
 /* ---- Admin auth (env ADMIN_PASSWORD or claimed scrypt hash) ---- */
 const envPassword = () => String(process.env.ADMIN_PASSWORD || "").trim();
-const secret = () => String(process.env.SESSION_SECRET || "").trim() || EPHEMERAL_SESSION_SECRET;
-const sign = (payload) =>
-  crypto.createHmac("sha256", secret()).update(payload).digest("base64url");
+
+async function getSigningSecret() {
+  const envSec = String(process.env.SESSION_SECRET || "").trim();
+  if (envSec) return envSec;
+  const envPw = envPassword();
+  if (envPw) {
+    return crypto.createHmac("sha256", "shizz-studio-session-key-v1").update(envPw).digest("hex");
+  }
+  const claimed = await loadClaimedAuth();
+  if (claimed && claimed.hash) {
+    return crypto.createHmac("sha256", "shizz-studio-session-key-v1").update(String(claimed.hash)).digest("hex");
+  }
+  return EPHEMERAL_SESSION_SECRET;
+}
+
+async function sign(payload) {
+  const key = await getSigningSecret();
+  return crypto.createHmac("sha256", key).update(payload).digest("base64url");
+}
 
 function safeEqual(a, b) {
   const x = crypto.createHash("sha256").update(String(a)).digest();
@@ -165,17 +283,17 @@ async function checkPassword(p) {
   return verifyScryptHash(p || "", record);
 }
 
-function makeToken(hours = 12) {
+async function makeToken(hours = 12) {
   const exp = Date.now() + hours * 3600 * 1000;
   const payload = String(exp);
-  return `${payload}.${sign(payload)}`;
+  return `${payload}.${await sign(payload)}`;
 }
 
-function verifyToken(token) {
+async function verifyToken(token) {
   if (!token || typeof token !== "string") return false;
   const [exp, sig] = token.split(".");
   if (!exp || !sig) return false;
-  if (!safeEqual(sig, sign(exp))) return false;
+  if (!safeEqual(sig, await sign(exp))) return false;
   return Number(exp) > Date.now();
 }
 
@@ -200,12 +318,19 @@ function hasValidCookieCsrf(req) {
   if (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") return true;
   const xrw = String(req.headers["x-requested-with"] || "");
   if (xrw !== "XMLHttpRequest") return false;
-  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim();
-  const origin = req.headers.origin;
-  if (origin && host) {
+  const candidates = new Set();
+  for (const hVal of [req.headers["x-forwarded-host"], req.headers.host]) {
+    if (!hVal) continue;
+    for (const part of String(hVal).split(",")) {
+      const cleaned = part.trim().toLowerCase();
+      if (cleaned) candidates.add(cleaned);
+    }
+  }
+  const sourceHeader = req.headers.origin || req.headers.referer;
+  if (sourceHeader && candidates.size > 0) {
     try {
-      const originHost = new URL(origin).host;
-      if (originHost !== host) return false;
+      const srcHost = new URL(sourceHeader).host.toLowerCase();
+      if (!candidates.has(srcHost)) return false;
     } catch {
       return false;
     }
@@ -213,36 +338,51 @@ function hasValidCookieCsrf(req) {
   return true;
 }
 
-function setAdminSessionCookie(res, token) {
+function isRequestHttps(req) {
+  if (req?.secure) return true;
+  const proto = String(req?.headers?.["x-forwarded-proto"] || "").toLowerCase();
+  return proto.includes("https");
+}
+
+function setAdminSessionCookie(res, token, req) {
   const encoded = encodeURIComponent(token);
-  res.setHeader(
-    "Set-Cookie",
-    `${ADMIN_COOKIE_NAME}=${encoded}; Path=/; Max-Age=43200; HttpOnly; Secure; SameSite=None; Partitioned`
-  );
+  const attrs = isRequestHttps(req)
+    ? "Path=/; Max-Age=43200; HttpOnly; Secure; SameSite=None; Partitioned"
+    : "Path=/; Max-Age=43200; HttpOnly; SameSite=Lax";
+  res.setHeader("Set-Cookie", `${ADMIN_COOKIE_NAME}=${encoded}; ${attrs}`);
 }
 
-function clearAdminSessionCookie(res) {
-  res.setHeader(
-    "Set-Cookie",
-    `${ADMIN_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=None; Partitioned`
-  );
+function clearAdminSessionCookie(res, req) {
+  const attrs = isRequestHttps(req)
+    ? "Path=/; Max-Age=0; HttpOnly; Secure; SameSite=None; Partitioned"
+    : "Path=/; Max-Age=0; HttpOnly; SameSite=Lax";
+  res.setHeader("Set-Cookie", `${ADMIN_COOKIE_NAME}=; ${attrs}`);
 }
 
-function isAdmin(req) {
+async function isAdmin(req) {
   const h = req.headers.authorization || "";
   const bearer = h.startsWith("Bearer ") ? h.slice(7).trim() : "";
-  if (bearer && verifyToken(bearer)) return true;
+  if (bearer && (await verifyToken(bearer))) return true;
 
   const cookies = parseCookies(req);
   const cookieToken = cookies[ADMIN_COOKIE_NAME] || "";
-  if (cookieToken && verifyToken(cookieToken)) {
+  if (cookieToken && (await verifyToken(cookieToken))) {
     return hasValidCookieCsrf(req);
   }
   return false;
 }
 
+const hasCloudStore = () => Boolean(getRedisConfig() || getBlobToken());
+
 /* ---- Products helpers ---- */
 async function loadProducts() {
+  if (hasCloudStore()) {
+    const cloud = await cloudReadJson("products.json");
+    if (Array.isArray(cloud)) {
+      setJson("products", cloud);
+      return cloud;
+    }
+  }
   const fbMtime = await getFileMtimeMs(getFallbackDataPath(PRODUCTS_FILE));
   const mtime = fbMtime || (await getFileMtimeMs(PRODUCTS_FILE));
   const saved = getJson("products");
@@ -291,6 +431,13 @@ function sanitizeMediaRef(val) {
 }
 
 async function loadCategories() {
+  if (hasCloudStore()) {
+    const cloud = await cloudReadJson("categories.json");
+    if (Array.isArray(cloud)) {
+      setJson("categories", cloud);
+      return cloud;
+    }
+  }
   const fbMtime = await getFileMtimeMs(getFallbackDataPath(CATEGORIES_FILE));
   const mtime = fbMtime || (await getFileMtimeMs(CATEGORIES_FILE));
   const saved = getJson("categories");
@@ -317,6 +464,14 @@ async function saveCategories(list) {
 }
 
 async function loadCovers() {
+  if (hasCloudStore()) {
+    const cloud = await cloudReadJson("site-covers.json");
+    if (cloud && typeof cloud === "object") {
+      const merged = { ...DEFAULT_COVERS, ...cloud };
+      setJson("site-covers", merged);
+      return merged;
+    }
+  }
   const fbMtime = await getFileMtimeMs(getFallbackDataPath(COVERS_FILE));
   const mtime = fbMtime || (await getFileMtimeMs(COVERS_FILE));
   const saved = getJson("site-covers");
@@ -346,6 +501,13 @@ async function saveCovers(obj) {
 }
 
 async function loadOrders() {
+  if (hasCloudStore()) {
+    const cloud = await cloudReadJson("orders.json");
+    if (Array.isArray(cloud)) {
+      setJson("orders", cloud);
+      return cloud;
+    }
+  }
   const fbMtime = await getFileMtimeMs(getFallbackDataPath(ORDERS_FILE));
   const mtime = fbMtime || (await getFileMtimeMs(ORDERS_FILE));
   const saved = getJson("orders");
@@ -388,9 +550,9 @@ const cleanProduct = (b, old = {}) => {
     : typeof b.images === "string"
       ? b.images.split(/[\n,]/).map((s) => s.trim()).filter(Boolean)
       : old.images || [];
-  const rawMain = String(b.image || "").trim();
+  const rawMain = sanitizeMediaRef(b.image);
   const combined = [...(rawMain ? [rawMain] : []), ...inputImages]
-    .map((i) => String(i).trim())
+    .map((i) => sanitizeMediaRef(i))
     .filter(Boolean);
   const seen = new Set();
   const uniqueImages = [];
@@ -402,20 +564,23 @@ const cleanProduct = (b, old = {}) => {
     }
   }
   if (uniqueImages.length === 0) {
-    uniqueImages.push(old.image || "/assets/images/hero.png");
+    uniqueImages.push(sanitizeMediaRef(old.image) || "/assets/images/hero.png");
   }
+
+  const rawVideo = b.video !== undefined ? b.video : old.video;
+  const safeVideo = sanitizeMediaRef(rawVideo);
 
   return {
     id: old.id,
-    categoryId: String(b.categoryId || old.categoryId || "").trim(),
-    name: String(b.name || "").trim(),
-    tagline: String(b.tagline || "").trim(),
-    description: String(b.description || "").trim(),
+    categoryId: String(b.categoryId || old.categoryId || "").trim().slice(0, 80),
+    name: String(b.name || "").trim().slice(0, 160),
+    tagline: String(b.tagline || "").trim().slice(0, 240),
+    description: String(b.description || "").trim().slice(0, 4000),
     price: Number(b.price) || 0,
     image: uniqueImages[0],
     images: uniqueImages,
-    video: b.video !== undefined ? String(b.video || "").trim() : String(old.video || "").trim(),
-    features: features.map((f) => String(f).trim()).filter(Boolean),
+    video: safeVideo,
+    features: features.map((f) => String(f).trim().slice(0, 240)).filter(Boolean),
     isCustom: !!b.isCustom,
   };
 };
@@ -549,12 +714,44 @@ async function persistMediaFile(originalName, source, { isFilePath = false } = {
       }
       return "/assets/uploads/" + key;
     } catch (e) {
-      console.warn("Disk upload fallback to memory:", e.message);
       const buf = sourcePath ? await fs.readFile(sourcePath) : source;
+      const blobToken = getBlobToken();
+      if (blobToken) {
+        try {
+          const uploaded = await blobPut(`shizz-media/${key}`, buf, {
+            access: "public",
+            addRandomSuffix: false,
+            contentType: ALLOWED_EXT[finalExt] || "application/octet-stream",
+            cacheControlMaxAge: 31536000,
+            token: blobToken,
+          });
+          if (uploaded?.url) return uploaded.url;
+        } catch (blobErr) {
+          console.warn("Vercel Blob media upload failed:", blobErr.message);
+        }
+      }
+      if (getRedisConfig() && buf.length <= 2 * 1024 * 1024) {
+        try {
+          await redisCommand([
+            "SET",
+            `shizz:media:${key}`,
+            JSON.stringify({ contentType: ALLOWED_EXT[finalExt], b64: buf.toString("base64") }),
+          ]);
+          return "/media/" + key;
+        } catch (redisErr) {
+          console.warn("Redis media upload failed:", redisErr.message);
+        }
+      }
+      console.warn("Disk upload fallback to tmp/memory:", e.message);
       blobStore.set("media/" + key, {
         data: buf,
         contentType: ALLOWED_EXT[finalExt],
       });
+      try {
+        const tmpMediaDir = path.join(os.tmpdir(), "shizz-studio-media");
+        await fs.mkdir(tmpMediaDir, { recursive: true });
+        await fs.writeFile(path.join(tmpMediaDir, key), buf);
+      } catch {}
       return "/media/" + key;
     }
   } finally {
@@ -629,10 +826,24 @@ app.get("/api/auth/session", async (req, res) => {
   const bearer = (req.headers.authorization || "").startsWith("Bearer ")
     ? (req.headers.authorization || "").slice(7).trim()
     : "";
+  const cookieToken = cookies[ADMIN_COOKIE_NAME] || "";
   const authenticated =
-    (bearer && verifyToken(bearer)) ||
-    (cookies[ADMIN_COOKIE_NAME] && verifyToken(cookies[ADMIN_COOKIE_NAME]));
-  return noStore(res).json({ authenticated: !!authenticated });
+    (bearer && (await verifyToken(bearer))) ||
+    (cookieToken && (await verifyToken(cookieToken)));
+  if (!authenticated) {
+    return noStore(res).json({ authenticated: false });
+  }
+  const freshToken = await makeToken();
+  return noStore(res).json({ authenticated: true, token: freshToken });
+});
+
+app.get("/api/admin/storage-status", async (req, res) => {
+  if (!(await isAdmin(req))) return noStore(res.status(401)).json({ error: "Unauthorized" });
+  if (getBlobToken()) return noStore(res).json({ persistent: true, mode: "vercel-blob" });
+  if (getRedisConfig()) return noStore(res).json({ persistent: true, mode: "redis" });
+  const writable = await isLocalDiskWritable();
+  if (writable) return noStore(res).json({ persistent: true, mode: "disk" });
+  return noStore(res).json({ persistent: false, mode: "ephemeral-tmp" });
 });
 
 app.post("/api/auth/setup", async (req, res) => {
@@ -651,8 +862,8 @@ app.post("/api/auth/setup", async (req, res) => {
     }
     const record = hashAdminPassword(pw);
     await saveClaimedAuth(record);
-    const token = makeToken();
-    setAdminSessionCookie(res, token);
+    const token = await makeToken();
+    setAdminSessionCookie(res, token, req);
     return noStore(res.status(201)).json({
       token,
       configured: true,
@@ -674,13 +885,13 @@ app.post("/api/login", async (req, res) => {
   if (!(await checkPassword(req.body?.password))) {
     return noStore(res.status(401)).json({ error: "Invalid password." });
   }
-  const token = makeToken();
-  setAdminSessionCookie(res, token);
+  const token = await makeToken();
+  setAdminSessionCookie(res, token, req);
   return noStore(res).json({ token });
 });
 
 app.post("/api/logout", (req, res) => {
-  clearAdminSessionCookie(res);
+  clearAdminSessionCookie(res, req);
   return noStore(res).json({ ok: true });
 });
 
@@ -702,7 +913,7 @@ app.get("/api/products/:id", async (req, res) => {
 });
 
 app.post("/api/products", async (req, res) => {
-  if (!isAdmin(req)) return noStore(res.status(401)).json({ error: "Unauthorized" });
+  if (!(await isAdmin(req))) return noStore(res.status(401)).json({ error: "Unauthorized" });
   try {
     const list = await loadProducts();
     const p = cleanProduct(req.body || {});
@@ -722,7 +933,7 @@ app.post("/api/products", async (req, res) => {
 });
 
 app.put("/api/products/:id", async (req, res) => {
-  if (!isAdmin(req)) return noStore(res.status(401)).json({ error: "Unauthorized" });
+  if (!(await isAdmin(req))) return noStore(res.status(401)).json({ error: "Unauthorized" });
   try {
     const list = await loadProducts();
     const i = list.findIndex((x) => x.id === req.params.id);
@@ -740,7 +951,7 @@ app.put("/api/products/:id", async (req, res) => {
 });
 
 app.delete("/api/products/:id", async (req, res) => {
-  if (!isAdmin(req)) return noStore(res.status(401)).json({ error: "Unauthorized" });
+  if (!(await isAdmin(req))) return noStore(res.status(401)).json({ error: "Unauthorized" });
   try {
     const list = await loadProducts();
     await saveProducts(list.filter((x) => x.id !== req.params.id));
@@ -758,7 +969,7 @@ app.get("/api/categories", async (req, res) => {
 });
 
 app.put("/api/categories/:id", async (req, res) => {
-  if (!isAdmin(req)) return noStore(res.status(401)).json({ error: "Unauthorized" });
+  if (!(await isAdmin(req))) return noStore(res.status(401)).json({ error: "Unauthorized" });
   try {
     const list = await loadCategories();
     const idx = list.findIndex((c) => c.id === req.params.id);
@@ -789,7 +1000,7 @@ app.get("/api/covers", async (req, res) => {
 });
 
 app.put("/api/covers", async (req, res) => {
-  if (!isAdmin(req)) return noStore(res.status(401)).json({ error: "Unauthorized" });
+  if (!(await isAdmin(req))) return noStore(res.status(401)).json({ error: "Unauthorized" });
   try {
     const current = await loadCovers();
     const next = { ...current };
@@ -829,9 +1040,9 @@ app.post("/api/orders", async (req, res) => {
   const cleanItems = items.map((i) => ({
     id: str(i.id, 100),
     name: str(i.name, 200),
-    price: Number(i.price) || 0,
+    price: Math.max(0, Number(i.price) || 0),
     quantity: Math.max(1, Math.min(99, parseInt(i.quantity, 10) || 1)),
-    image: str(i.image, 500),
+    image: sanitizeMediaRef(i.image),
   }));
   const orderId = "SB-" + crypto.randomBytes(4).toString("hex").toUpperCase();
   const order = {
@@ -864,14 +1075,14 @@ app.post("/api/orders", async (req, res) => {
 });
 
 app.get("/api/orders", async (req, res) => {
-  if (!isAdmin(req)) return noStore(res.status(401)).json({ error: "Unauthorized" });
+  if (!(await isAdmin(req))) return noStore(res.status(401)).json({ error: "Unauthorized" });
   const orders = await loadOrders();
   orders.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   return noStore(res).json(orders);
 });
 
 app.patch("/api/orders/:id", async (req, res) => {
-  if (!isAdmin(req)) return noStore(res.status(401)).json({ error: "Unauthorized" });
+  if (!(await isAdmin(req))) return noStore(res.status(401)).json({ error: "Unauthorized" });
   const status = req.body?.status;
   if (!ORDER_STATUSES.includes(status)) return noStore(res.status(400)).json({ error: "Invalid status" });
   const orders = await loadOrders();
@@ -883,7 +1094,7 @@ app.patch("/api/orders/:id", async (req, res) => {
 });
 
 app.delete("/api/orders/:id", async (req, res) => {
-  if (!isAdmin(req)) return noStore(res.status(401)).json({ error: "Unauthorized" });
+  if (!(await isAdmin(req))) return noStore(res.status(401)).json({ error: "Unauthorized" });
   const orders = await loadOrders();
   await saveOrders(orders.filter((o) => o.id !== req.params.id));
   return noStore(res).json({ ok: true });
@@ -897,8 +1108,8 @@ const upload = multer({
 
 app.post(
   "/api/upload",
-  (req, res, next) => {
-    if (!isAdmin(req)) return res.status(401).json({ error: "Unauthorized" });
+  async (req, res, next) => {
+    if (!(await isAdmin(req))) return res.status(401).json({ error: "Unauthorized" });
     next();
   },
   (req, res) => {
@@ -931,8 +1142,8 @@ app.post(
   }
 );
 
-app.post("/api/upload/init", (req, res) => {
-  if (!isAdmin(req)) return res.status(401).json({ error: "Unauthorized" });
+app.post("/api/upload/init", async (req, res) => {
+  if (!(await isAdmin(req))) return res.status(401).json({ error: "Unauthorized" });
   const filename = String(req.body?.filename || "upload.mp4");
   const ext = (filename.split(".").pop() || "").toLowerCase();
   if (!ALLOWED_EXT[ext]) {
@@ -954,8 +1165,8 @@ app.post("/api/upload/init", (req, res) => {
 
 app.post(
   "/api/upload/chunk/:uploadId",
-  (req, res, next) => {
-    if (!isAdmin(req)) return res.status(401).json({ error: "Unauthorized" });
+  async (req, res, next) => {
+    if (!(await isAdmin(req))) return res.status(401).json({ error: "Unauthorized" });
     next();
   },
   express.raw({ type: "application/octet-stream", limit: "10mb" }),
@@ -976,7 +1187,7 @@ app.post(
 );
 
 app.post("/api/upload/finish/:uploadId", async (req, res) => {
-  if (!isAdmin(req)) return res.status(401).json({ error: "Unauthorized" });
+  if (!(await isAdmin(req))) return res.status(401).json({ error: "Unauthorized" });
   const session = chunkUploads.get(req.params.uploadId);
   if (!session) return res.status(404).json({ error: "Upload session expired or not found" });
   chunkUploads.delete(req.params.uploadId);
@@ -1066,11 +1277,41 @@ app.get("/assets/uploads/:filename", async (req, res, next) => {
   return stream.pipe(res);
 });
 
-app.get("/media/:key", (req, res) => {
-  const key = req.params.key || "";
-  if (!key || key.includes("..")) return res.status(404).send("Not found");
-  const entry = blobStore.get("media/" + key);
+app.get("/media/:key", async (req, res) => {
+  const key = path.basename(String(req.params.key || ""));
+  if (!key || key !== req.params.key || key.includes("..")) return res.status(404).send("Not found");
+  const ext = (key.split(".").pop() || "").toLowerCase();
+  if (!ALLOWED_EXT[ext]) return res.status(404).send("Not found");
+
+  let entry = blobStore.get("media/" + key);
+  if (!entry) {
+    const tmpMediaDir = path.resolve(os.tmpdir(), "shizz-studio-media");
+    const candidate = path.resolve(tmpMediaDir, key);
+    if (candidate.startsWith(tmpMediaDir + path.sep)) {
+      try {
+        const data = await fs.readFile(candidate);
+        entry = { data, contentType: ALLOWED_EXT[ext] };
+        blobStore.set("media/" + key, entry);
+      } catch {}
+    }
+  }
+  if (!entry && getRedisConfig()) {
+    try {
+      const raw = await redisCommand(["GET", `shizz:media:${key}`]);
+      if (typeof raw === "string" && raw.length > 0) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.b64) {
+          entry = {
+            data: Buffer.from(parsed.b64, "base64"),
+            contentType: parsed.contentType || ALLOWED_EXT[ext],
+          };
+          blobStore.set("media/" + key, entry);
+        }
+      }
+    } catch {}
+  }
   if (!entry) return res.status(404).send("Not found");
+
   const total = entry.data.length;
   res.setHeader("Content-Type", entry.contentType || "application/octet-stream");
   res.setHeader("Accept-Ranges", "bytes");

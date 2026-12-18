@@ -94,6 +94,7 @@
   </header>
 
   <main class="max-w-7xl mx-auto px-6 py-10">
+    <div id="storage-warning" class="hidden mb-6 p-4 rounded-xl bg-amber-500/10 border border-amber-400/35 text-amber-200 text-xs leading-relaxed"></div>
     <div id="flash" class="hidden mb-6 p-4 rounded-lg bg-[#d4af37]/10 border border-[#d4af37]/30 text-[#d4af37] text-xs"></div>
 
     <!-- PRODUCTS TAB -->
@@ -245,7 +246,11 @@ try { localStorage.removeItem('shizz_custom_products'); sessionStorage.removeIte
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = (n) => 'Rs. ' + Math.round(Number(n)||0).toLocaleString('en-US');
-const media = (p) => !p ? '/assets/images/hero.png' : (p.startsWith('data:') || p.startsWith('blob:') || /^(https?:)?\/\//.test(p) || p.startsWith('/')) ? p : '/' + p;
+const media = (p) => {
+  const s = String(p || '').trim();
+  if (!s || /^(javascript|vbscript|data:text|data:application):/i.test(s)) return '/assets/images/hero.png';
+  return (/^data:image\//i.test(s) || s.startsWith('blob:') || /^(https?:)?\/\//.test(s) || s.startsWith('/')) ? s : '/' + s.replace(/^\/+/, '');
+};
 const icons = () => window.lucide && lucide.createIcons();
 const withCb = (u) => u + (u.includes('?') ? '&' : '?') + '_cb=' + Date.now();
 
@@ -289,6 +294,22 @@ async function parseJsonSafe(res) {
   try { return await res.json(); } catch { return null; }
 }
 
+async function refreshAuthTokenFromSession() {
+  try {
+    const sRes = await fetch(withCb('/api/auth/session'), { cache: 'no-store', credentials: 'same-origin' });
+    const sData = await parseJsonSafe(sRes);
+    if (sRes.ok && sData?.authenticated) {
+      sessionAuthed = true;
+      if (sData.token) {
+        token = sData.token;
+        return true;
+      }
+      return true;
+    }
+  } catch {}
+  return false;
+}
+
 async function api(path, opts = {}) {
   const method = (opts.method || 'GET').toUpperCase();
   const headers = {
@@ -309,6 +330,9 @@ async function api(path, opts = {}) {
     headers,
     body: opts.body && !isRaw && typeof opts.body !== 'string' ? JSON.stringify(opts.body) : opts.body
   });
+  if (res.status === 401 && !opts._retried && await refreshAuthTokenFromSession()) {
+    return api(path, { ...opts, _retried: true });
+  }
   if (res.status === 401) { logout(true); throw new Error('Session expired — please log in again.'); }
   const data = (await parseJsonSafe(res)) || {};
   if (!res.ok) throw new Error(data.error || 'Request failed (' + res.status + ')');
@@ -677,8 +701,8 @@ $('#add-product').onclick = () => openForm(null);
 $('#p-close').onclick = $('#p-cancel').onclick = closeForm;
 
 /* ---------- browser image optimization + chunked upload ---------- */
-async function shrinkImage(file, maxDim = 1600, quality = 0.85) {
-  if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 400 * 1024) return file;
+async function shrinkImage(file, maxDim = 1500, quality = 0.84) {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 350 * 1024) return file;
   try {
     const bmp = await createImageBitmap(file);
     const scale = Math.min(1, maxDim / Math.max(bmp.width, bmp.height));
@@ -686,10 +710,11 @@ async function shrinkImage(file, maxDim = 1600, quality = 0.85) {
     c.width = Math.round(bmp.width * scale);
     c.height = Math.round(bmp.height * scale);
     c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-    const type = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+    const type = file.type === 'image/png' ? 'image/webp' : 'image/jpeg';
     const blob = await new Promise(r => c.toBlob(r, type, quality));
+    const ext = type === 'image/webp' ? '.webp' : '.jpg';
     return blob && blob.size < file.size
-      ? new File([blob], file.name.replace(/\.\w+$/, type === 'image/png' ? '.png' : '.jpg'), { type })
+      ? new File([blob], file.name.replace(/\.\w+$/, ext), { type })
       : file;
   } catch (e) {
     return file;
@@ -697,7 +722,7 @@ async function shrinkImage(file, maxDim = 1600, quality = 0.85) {
 }
 
 async function uploadMediaFile(file, onProgress) {
-  const CHUNK_THRESHOLD = 4 * 1024 * 1024; // 4 MB
+  const CHUNK_THRESHOLD = 3 * 1024 * 1024; // 3 MB (stays well under Vercel 4.5 MB limit)
   if (file.size <= CHUNK_THRESHOLD) {
     const fd = new FormData();
     fd.append('file', file);
@@ -996,17 +1021,21 @@ $('#tab-covers').addEventListener('change', async (e) => {
 /* ---------- boot ---------- */
 async function boot() {
   if (!token && !sessionAuthed) {
-    try {
-      const sRes = await fetch(withCb('/api/auth/session'), { cache: 'no-store', credentials: 'same-origin' });
-      const sData = await parseJsonSafe(sRes);
-      if (sRes.ok && sData?.authenticated) {
-        sessionAuthed = true;
-      }
-    } catch {}
+    await refreshAuthTokenFromSession();
   }
   if (!token && !sessionAuthed) return checkAuthModeAndRender();
   $('#login-view').classList.add('hidden'); $('#app-view').classList.remove('hidden');
   setTab('products', true); icons();
+  api('/api/admin/storage-status').then((st) => {
+    const warn = $('#storage-warning');
+    if (!warn) return;
+    if (st && st.persistent === false) {
+      warn.innerHTML = '<strong class="text-amber-300">Vercel Storage Not Connected Yet:</strong> Changes save temporarily right now. Open your Vercel project &rarr; <strong>Storage</strong> &rarr; create a free <strong>Blob</strong> or <strong>Upstash Redis</strong> database so added/deleted products, photos, and orders stay saved permanently.';
+      warn.classList.remove('hidden');
+    } else {
+      warn.classList.add('hidden');
+    }
+  }).catch(() => {});
   try { await loadProducts(); api('/api/orders').then(o => { orders = o; $('#pending-dot').classList.toggle('hidden', !o.some(x => x.status === 'pending')); }).catch(() => {}); } catch (e) { flash(e.message, true); }
   icons();
 }

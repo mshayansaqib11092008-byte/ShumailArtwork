@@ -21,8 +21,13 @@
   const icons = () => { if (window.lucide) window.lucide.createIcons(); };
   const onReady = (fn) => document.addEventListener('layout:ready', fn);
   const HERO_ERR = "this.src='/assets/images/hero.png'";
+  const safeMediaUrl = (p) => {
+    const raw = mediaUrl(p);
+    if (/^(javascript|vbscript|data:text|data:application):/i.test(raw)) return '/assets/images/hero.png';
+    return raw;
+  };
 
-  const cartPayload = (p) => esc(JSON.stringify({ id: p.id, name: p.name, price: p.price, image: mediaUrl(p.image) }));
+  const cartPayload = (p) => esc(JSON.stringify({ id: p.id, name: p.name, price: p.price, image: safeMediaUrl(p.image) }));
 
   function productCard(p) {
     const badge = p.isCustom ? 'Bespoke' : (p.video ? 'Video' : 'Artisan');
@@ -176,52 +181,52 @@
       'resin-art': {
         ariaLabel: 'Resin Collection Hero Banner',
         bannerClass: 'resin-hero-banner resin-hero-banner--satin',
-        desktopImg: mediaUrl(covers?.resinArtDesktopBanner || '/assets/aistudio/Gemini_Generated_Image_8mf03h8mf03h8mf0_6ca93586.jpeg'),
-        mobileImg: mediaUrl(covers?.resinArtMobileBanner || '/assets/aistudio/Gemini_Generated_Image_9uu5ct9uu5ct9uu5_0115c534.jpeg'),
+        desktopImg: safeMediaUrl(covers?.resinArtDesktopBanner || '/assets/aistudio/Gemini_Generated_Image_8mf03h8mf03h8mf0_6ca93586.jpeg'),
+        mobileImg: safeMediaUrl(covers?.resinArtMobileBanner || '/assets/aistudio/Gemini_Generated_Image_9uu5ct9uu5ct9uu5_0115c534.jpeg'),
         alt: "Shumail's Studio Resin Collection Showcase",
         kicker: 'RESIN ATELIER',
         titleTop: 'Resin',
         titleScript: 'Masterpieces',
-        subtitle: 'Crystal-clear resin infused with time, botanicals &amp; gold.',
+        subtitle: 'Crystal-clear resin infused with time, botanicals & gold.',
         ctaText: 'EXPLORE RESIN COLLECTION',
         subbarLabel: 'Resin Masterpieces',
       },
       'scented-candles': {
         ariaLabel: 'Scented Candles Collection Hero Banner',
         bannerClass: 'resin-hero-banner resin-hero-banner--satin',
-        desktopImg: mediaUrl(covers?.scentedCandlesDesktopBanner || '/assets/aistudio/Gemini_Generated_Image_dtomb4dtomb4dtom_e744d628.jpeg'),
-        mobileImg: mediaUrl(covers?.scentedCandlesMobileBanner || '/assets/aistudio/Gemini_Generated_Image_i9gubii9gubii9gu_0430c214.jpeg'),
+        desktopImg: safeMediaUrl(covers?.scentedCandlesDesktopBanner || '/assets/aistudio/Gemini_Generated_Image_dtomb4dtomb4dtom_e744d628.jpeg'),
+        mobileImg: safeMediaUrl(covers?.scentedCandlesMobileBanner || '/assets/aistudio/Gemini_Generated_Image_i9gubii9gubii9gu_0430c214.jpeg'),
         alt: "Shumail's Studio Scented Candles Collection Showcase",
         kicker: 'CANDLE ATELIER',
         titleTop: 'Scented',
         titleScript: 'Candles',
-        subtitle: 'Sculptural soy wax infused with botanicals, warmth &amp; gold.',
+        subtitle: 'Sculptural soy wax infused with botanicals, warmth & gold.',
         ctaText: 'EXPLORE CANDLE COLLECTION',
         subbarLabel: 'Scented Candles',
       },
       'vinyl-stickers': {
         ariaLabel: 'Vinyl Stickers Collection Hero Banner',
         bannerClass: 'resin-hero-banner resin-hero-banner--satin resin-hero-banner--vinyl',
-        desktopImg: mediaUrl(covers?.vinylStickersDesktopBanner || '/assets/aistudio/Gemini_Generated_Image_53jioe53jioe53ji_9af138e6.jpeg'),
-        mobileImg: mediaUrl(covers?.vinylStickersMobileBanner || '/assets/aistudio/Gemini_Generated_Image_r34modr34modr34m_8ee57650.jpeg'),
+        desktopImg: safeMediaUrl(covers?.vinylStickersDesktopBanner || '/assets/aistudio/Gemini_Generated_Image_53jioe53jioe53ji_9af138e6.jpeg'),
+        mobileImg: safeMediaUrl(covers?.vinylStickersMobileBanner || '/assets/aistudio/Gemini_Generated_Image_r34modr34modr34m_8ee57650.jpeg'),
         alt: "Shumail's Studio Vinyl Stickers Collection Showcase",
         kicker: 'VINYL ATELIER',
         titleTop: 'Vinyl',
         titleScript: 'Stickers',
-        subtitle: 'Weatherproof calligraphic decals crafted with gold foil &amp; bold precision.',
+        subtitle: 'Weatherproof calligraphic decals crafted with gold foil & bold precision.',
         ctaText: 'EXPLORE VINYL STICKERS',
         subbarLabel: 'Vinyl Stickers',
       },
       'jewelry': {
         ariaLabel: 'Jewelry Collection Hero Banner',
         bannerClass: 'resin-hero-banner resin-hero-banner--satin',
-        desktopImg: mediaUrl(covers?.jewelryDesktopBanner || '/assets/aistudio/Gemini_Generated_Image_j0ubkzj0ubkzj0ub_59f8f28b.jpeg'),
-        mobileImg: mediaUrl(covers?.jewelryMobileBanner || '/assets/aistudio/Gemini_Generated_Image_wa2jb6wa2jb6wa2j_fac91d27.jpeg'),
+        desktopImg: safeMediaUrl(covers?.jewelryDesktopBanner || '/assets/aistudio/Gemini_Generated_Image_j0ubkzj0ubkzj0ub_59f8f28b.jpeg'),
+        mobileImg: safeMediaUrl(covers?.jewelryMobileBanner || '/assets/aistudio/Gemini_Generated_Image_wa2jb6wa2jb6wa2j_fac91d27.jpeg'),
         alt: "Shumail's Studio Jewelry Collection Showcase",
         kicker: 'JEWELRY ATELIER',
         titleTop: 'Artisanal',
         titleScript: 'Jewelry',
-        subtitle: 'Heirloom beads, luminous pearls &amp; gold accents crafted by hand.',
+        subtitle: 'Heirloom beads, luminous pearls & gold accents crafted by hand.',
         ctaText: 'EXPLORE JEWELRY COLLECTION',
         subbarLabel: 'Artisanal Jewelry',
       },
@@ -242,37 +247,37 @@
       if (resinSubbar) resinSubbar.classList.remove('hidden');
       if (resinSubbarLabel) resinSubbarLabel.textContent = bannerCfg.subbarLabel;
       customBanner.innerHTML = `
-        <section class="${bannerCfg.bannerClass}" aria-label="${bannerCfg.ariaLabel}">
+        <section class="${esc(bannerCfg.bannerClass)}" aria-label="${esc(bannerCfg.ariaLabel)}">
           <picture class="resin-hero-picture">
-            <source media="(min-width: 768px)" srcset="${bannerCfg.desktopImg}">
-            <img src="${bannerCfg.mobileImg}"
-                 alt="${bannerCfg.alt}"
+            <source media="(min-width: 768px)" srcset="${esc(bannerCfg.desktopImg)}">
+            <img src="${esc(bannerCfg.mobileImg)}"
+                 alt="${esc(bannerCfg.alt)}"
                  class="resin-hero-img">
           </picture>
           <div class="resin-hero-scrim" aria-hidden="true"></div>
           <div class="resin-hero-content">
             <div class="hero-atelier-kicker hero-stagger-1">
               <span class="hero-rule" aria-hidden="true"></span>
-              <span>${bannerCfg.kicker}</span>
+              <span>${esc(bannerCfg.kicker)}</span>
               <span class="hero-rule" aria-hidden="true"></span>
             </div>
             <h1 class="resin-hero-heading hero-stagger-2">
-              <span class="resin-heading-top">${bannerCfg.titleTop}</span>
+              <span class="resin-heading-top">${esc(bannerCfg.titleTop)}</span>
               <span class="resin-heading-script">
-                ${bannerCfg.titleScript}<span class="hero-sparkle-glow" aria-hidden="true"></span>
+                ${esc(bannerCfg.titleScript)}<span class="hero-sparkle-glow" aria-hidden="true"></span>
               </span>
             </h1>
             <div class="hero-diamond-divider hero-stagger-3" aria-hidden="true">
               <span></span><i></i><span></span><i></i><span></span>
             </div>
             <p class="resin-hero-subtitle hero-stagger-3">
-              ${bannerCfg.subtitle}
+              ${esc(bannerCfg.subtitle)}
             </p>
             <div class="hero-cta-row hero-stagger-4">
               <button type="button"
                       data-scroll-target="resin-collection-grid"
                       class="resin-btn-primary">
-                <span>${bannerCfg.ctaText}</span>
+                <span>${esc(bannerCfg.ctaText)}</span>
                 <i data-lucide="arrow-right" class="w-4 h-4 shrink-0"></i>
               </button>
               <a href="/custom-orders.html" class="resin-btn-secondary">
@@ -346,7 +351,14 @@
 
     const cta = p.isCustom
       ? `<a href="/custom-orders.html?piece=${encodeURIComponent(p.name)}" class="w-full btn-luxury rounded-none h-16 text-sm tracking-widest uppercase font-semibold flex items-center justify-center transition-colors">Commission Your Vision</a>`
-      : `<button id="add-to-cart-btn" class="w-full btn-luxury rounded-none h-16 text-sm tracking-widest uppercase transition-all active:scale-[0.98] text-[#05060b] font-semibold flex items-center justify-center gap-2" style="background:linear-gradient(135deg,#ffffff 0%,#bae6fd 52%,#e9d5ff 100%)"><span>Bring Art Home</span></button>`;
+      : `<div class="flex items-stretch gap-3">
+           <div class="inline-flex items-center border border-white/15 bg-white/[0.04] h-16 px-1 shrink-0" aria-label="Quantity">
+             <button type="button" id="product-qty-dec" class="w-10 h-full flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors text-base" aria-label="Decrease quantity">−</button>
+             <span id="product-qty-val" class="w-8 text-center text-sm tabular-nums font-medium text-foreground">1</span>
+             <button type="button" id="product-qty-inc" class="w-10 h-full flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors text-base" aria-label="Increase quantity">+</button>
+           </div>
+           <button id="add-to-cart-btn" class="flex-1 btn-luxury rounded-none h-16 text-sm tracking-widest uppercase transition-all active:scale-[0.98] text-[#05060b] font-semibold flex items-center justify-center gap-2" style="background:linear-gradient(135deg,#ffffff 0%,#bae6fd 52%,#e9d5ff 100%)"><span>Bring Art Home</span></button>
+         </div>`;
 
     $('product-root').innerHTML = `
 <div class="pt-32 pb-12"><div class="container mx-auto px-6 md:px-12">
@@ -359,7 +371,7 @@
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-24">
     <div class="space-y-6">
       <div class="aspect-[4/5] bg-muted overflow-hidden relative rounded-lg border border-white/10 shadow-2xl" id="main-viewport">
-        <img id="main-product-img" src="${esc(mediaUrl(p.image))}" alt="${esc(p.name)}" class="w-full h-full object-cover animate-in fade-in duration-500 transition-transform duration-700 hover:scale-[1.03]" onerror="${HERO_ERR}">
+        <img id="main-product-img" src="${esc(safeMediaUrl(p.image))}" alt="${esc(p.name)}" class="w-full h-full object-cover animate-in fade-in duration-500 transition-transform duration-700 hover:scale-[1.03]" onerror="${HERO_ERR}">
         ${playOverlay}
         ${videoHTML}
       </div>
@@ -385,9 +397,16 @@
   </div>
 </div></div>`;
 
+    let selectedQty = 1;
+    const qtyValEl = $('product-qty-val');
+    const qtyDecBtn = $('product-qty-dec');
+    const qtyIncBtn = $('product-qty-inc');
+    if (qtyDecBtn && qtyValEl) qtyDecBtn.addEventListener('click', () => { selectedQty = Math.max(1, selectedQty - 1); qtyValEl.textContent = String(selectedQty); });
+    if (qtyIncBtn && qtyValEl) qtyIncBtn.addEventListener('click', () => { selectedQty = Math.min(99, selectedQty + 1); qtyValEl.textContent = String(selectedQty); });
+
     const addBtn = $('add-to-cart-btn');
     if (addBtn) addBtn.addEventListener('click', () => {
-      window.addToCart({ id: p.id, name: p.name, price: p.price, image: mediaUrl(p.image) }, 1, addBtn);
+      window.addToCart({ id: p.id, name: p.name, price: p.price, image: safeMediaUrl(p.image) }, selectedQty, addBtn);
       addBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg> Added to Collection ✨';
       addBtn.style.background = 'linear-gradient(135deg,#ffffff,#38bdf8,#34d399)';
       setTimeout(() => { addBtn.innerHTML = '<span>Bring Art Home</span>'; addBtn.style.background = 'linear-gradient(135deg,#ffffff 0%,#bae6fd 52%,#e9d5ff 100%)'; }, 2000);
