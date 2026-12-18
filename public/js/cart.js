@@ -313,6 +313,36 @@ function updateCartUI() {
 
 /* ─── Order Confirmation Modal ───────────────── */
 
+function escCartHtml(val) {
+  return String(val ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  }[c]));
+}
+
+function showOrderFormError(message, showWhatsappFallback = false) {
+  const errEl = document.getElementById("order-form-error");
+  if (!errEl) return;
+  const waHref = showWhatsappFallback ? buildWhatsAppUrl() : "";
+  const fallbackHtml =
+    showWhatsappFallback && waHref && waHref !== "#"
+      ? ` <a href="${escCartHtml(waHref)}" target="_blank" rel="noopener noreferrer" class="order-modal-error-wa">Send Order via WhatsApp instead</a>`
+      : "";
+  errEl.innerHTML = `<span>${escCartHtml(message)}</span>${fallbackHtml}`;
+  errEl.classList.remove("hidden");
+}
+
+function clearOrderFormError() {
+  const errEl = document.getElementById("order-form-error");
+  if (errEl) {
+    errEl.classList.add("hidden");
+    errEl.innerHTML = "";
+  }
+}
+
 function openOrderModal() {
   const cart  = getCart();
   if (cart.length === 0) return;
@@ -327,7 +357,7 @@ function openOrderModal() {
   if (summary) {
     summary.innerHTML = cart.map(item => `
       <div class="order-summary-row">
-        <span class="order-summary-name">${item.name}<span class="order-summary-qty"> × ${item.quantity}</span></span>
+        <span class="order-summary-name">${escCartHtml(item.name)}<span class="order-summary-qty"> × ${Number(item.quantity) || 1}</span></span>
         <span class="order-summary-price">${formatPrice(item.price * item.quantity)}</span>
       </div>
     `).join("");
@@ -336,6 +366,8 @@ function openOrderModal() {
   if (totalEl) {
     totalEl.textContent = formatPrice(total);
   }
+
+  clearOrderFormError();
 
   // Reset form
   const form = document.getElementById("order-form");
@@ -351,18 +383,20 @@ function openOrderModal() {
 function closeOrderModal() {
   const modal = document.getElementById("order-modal");
   if (modal) modal.classList.add("hidden");
+  clearOrderFormError();
   document.body.style.overflow = "";
 }
 
 async function submitOrder(e) {
   e.preventDefault();
+  clearOrderFormError();
 
   const btn     = document.getElementById("order-submit-btn");
   const btnText = document.getElementById("order-submit-text");
   const cart    = getCart();
 
   if (cart.length === 0) {
-    alert("Your cart is empty!");
+    showOrderFormError("Your cart is empty. Please add an item first.");
     return;
   }
 
@@ -373,7 +407,7 @@ async function submitOrder(e) {
   const notes   = document.getElementById("order-notes").value.trim();
 
   if (!name || !phone || !city || !address) {
-    alert("Please fill in all required fields.");
+    showOrderFormError("Please fill in your name, phone number, city, and delivery address.");
     return;
   }
 
@@ -394,9 +428,13 @@ async function submitOrder(e) {
       }),
     });
 
-    const data = await res.json();
+    const raw = await res.text();
+    let data = null;
+    try {
+      data = JSON.parse(raw);
+    } catch {}
 
-    if (data.success) {
+    if (res.ok && data && data.success) {
       closeOrderModal();
       clearCart();
 
@@ -404,13 +442,19 @@ async function submitOrder(e) {
       const successEl = document.getElementById("order-success-modal");
       const orderIdEl = document.getElementById("success-order-id");
       if (orderIdEl) orderIdEl.textContent = "Order ID: " + data.orderId;
-      if (successEl) successEl.classList.remove("hidden");
+      if (successEl) {
+        successEl.classList.remove("hidden");
+        document.body.style.overflow = "hidden";
+      }
       if (typeof lucide !== "undefined") lucide.createIcons();
     } else {
-      alert("Failed to place order: " + (data.error || "Unknown error. Please try WhatsApp."));
+      showOrderFormError(
+        (data && data.error) ? `Could not place order: ${data.error}` : "Could not place order right now.",
+        true
+      );
     }
   } catch (err) {
-    alert("Network error. Please try ordering via WhatsApp.");
+    showOrderFormError("Network error while placing order.", true);
   } finally {
     btn.disabled = false;
     btnText.textContent = "Place My Order";
@@ -420,6 +464,7 @@ async function submitOrder(e) {
 function closeSuccessModal() {
   const modal = document.getElementById("order-success-modal");
   if (modal) modal.classList.add("hidden");
+  document.body.style.overflow = "";
 }
 
 /* ─── DOMContentLoaded Bootstrap ────────────── */

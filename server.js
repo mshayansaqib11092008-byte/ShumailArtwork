@@ -38,6 +38,13 @@ const setJson = (key, val) => {
   blobStore.set(key, val);
 };
 
+const RUNTIME_DATA_DIR = path.join(os.tmpdir(), "shizz-studio-data");
+const READ_ONLY_FS_CODES = new Set(["EROFS", "EACCES", "EPERM"]);
+
+function getFallbackDataPath(filePath) {
+  return path.join(RUNTIME_DATA_DIR, path.basename(filePath));
+}
+
 async function getFileMtimeMs(filePath) {
   try {
     const st = await fs.stat(filePath);
@@ -47,17 +54,44 @@ async function getFileMtimeMs(filePath) {
   }
 }
 
+async function readJsonPreferringFallback(filePath) {
+  const fbPath = getFallbackDataPath(filePath);
+  const fbMtime = await getFileMtimeMs(fbPath);
+  if (fbMtime) {
+    try {
+      const raw = await fs.readFile(fbPath, "utf8");
+      return { data: JSON.parse(raw), mtime: fbMtime, source: fbPath };
+    } catch {}
+  }
+  const mtime = await getFileMtimeMs(filePath);
+  const raw = await fs.readFile(filePath, "utf8");
+  return { data: JSON.parse(raw), mtime, source: filePath };
+}
+
+async function atomicWriteFile(targetPath, content, mode) {
+  await fs.mkdir(path.dirname(targetPath), { recursive: true });
+  const tmp = `${targetPath}.${process.pid}.${crypto.randomBytes(4).toString("hex")}.tmp`;
+  await fs.writeFile(tmp, content, mode ? { encoding: "utf8", mode } : "utf8");
+  await fs.rename(tmp, targetPath);
+  const st = await fs.stat(targetPath);
+  return st.mtimeMs;
+}
+
 async function writeJsonAtomic(filePath, val, spaces = 2) {
   const prev = writeQueues.get(filePath) || Promise.resolve();
   const next = prev
     .catch(() => {})
     .then(async () => {
-      await fs.mkdir(path.dirname(filePath), { recursive: true });
-      const tmp = `${filePath}.${process.pid}.${crypto.randomBytes(4).toString("hex")}.tmp`;
-      await fs.writeFile(tmp, JSON.stringify(val, null, spaces), "utf8");
-      await fs.rename(tmp, filePath);
-      const st = await fs.stat(filePath);
-      diskMtimes.set(filePath, st.mtimeMs);
+      const content = JSON.stringify(val, null, spaces);
+      try {
+        const mtime = await atomicWriteFile(filePath, content);
+        diskMtimes.set(filePath, mtime);
+      } catch (err) {
+        if (!READ_ONLY_FS_CODES.has(err?.code)) throw err;
+        const fbPath = getFallbackDataPath(filePath);
+        const mtime = await atomicWriteFile(fbPath, content);
+        diskMtimes.set(filePath, mtime);
+      }
     });
   writeQueues.set(filePath, next);
   await next;
@@ -91,8 +125,7 @@ async function loadClaimedAuth() {
   const cached = getJson("admin-auth");
   if (cached && cached.salt && cached.hash) return cached;
   try {
-    const raw = await fs.readFile(ADMIN_AUTH_FILE, "utf8");
-    const parsed = JSON.parse(raw);
+    const { data: parsed } = await readJsonPreferringFallback(ADMIN_AUTH_FILE);
     if (parsed && parsed.salt && parsed.hash) {
       setJson("admin-auth", parsed);
       return parsed;
@@ -103,9 +136,16 @@ async function loadClaimedAuth() {
 
 async function saveClaimedAuth(record) {
   setJson("admin-auth", record);
+  const content = JSON.stringify(record);
   try {
-    await fs.writeFile(ADMIN_AUTH_FILE, JSON.stringify(record), { encoding: "utf8", mode: 0o600 });
+    await atomicWriteFile(ADMIN_AUTH_FILE, content, 0o600);
   } catch (e) {
+    if (READ_ONLY_FS_CODES.has(e?.code)) {
+      try {
+        await atomicWriteFile(getFallbackDataPath(ADMIN_AUTH_FILE), content, 0o600);
+        return;
+      } catch {}
+    }
     console.warn("Could not write .admin-auth.json to disk:", e.message);
   }
 }
@@ -203,17 +243,17 @@ function isAdmin(req) {
 
 /* ---- Products helpers ---- */
 async function loadProducts() {
-  const mtime = await getFileMtimeMs(PRODUCTS_FILE);
+  const fbMtime = await getFileMtimeMs(getFallbackDataPath(PRODUCTS_FILE));
+  const mtime = fbMtime || (await getFileMtimeMs(PRODUCTS_FILE));
   const saved = getJson("products");
   if (Array.isArray(saved) && (!mtime || diskMtimes.get(PRODUCTS_FILE) === mtime)) {
     return saved;
   }
   try {
-    const raw = await fs.readFile(PRODUCTS_FILE, "utf8");
-    const parsed = JSON.parse(raw);
+    const { data: parsed, mtime: usedMtime } = await readJsonPreferringFallback(PRODUCTS_FILE);
     if (Array.isArray(parsed)) {
       setJson("products", parsed);
-      diskMtimes.set(PRODUCTS_FILE, mtime);
+      diskMtimes.set(PRODUCTS_FILE, usedMtime);
       return parsed;
     }
   } catch (e) {
@@ -251,17 +291,17 @@ function sanitizeMediaRef(val) {
 }
 
 async function loadCategories() {
-  const mtime = await getFileMtimeMs(CATEGORIES_FILE);
+  const fbMtime = await getFileMtimeMs(getFallbackDataPath(CATEGORIES_FILE));
+  const mtime = fbMtime || (await getFileMtimeMs(CATEGORIES_FILE));
   const saved = getJson("categories");
   if (Array.isArray(saved) && (!mtime || diskMtimes.get(CATEGORIES_FILE) === mtime)) {
     return saved;
   }
   try {
-    const raw = await fs.readFile(CATEGORIES_FILE, "utf8");
-    const parsed = JSON.parse(raw);
+    const { data: parsed, mtime: usedMtime } = await readJsonPreferringFallback(CATEGORIES_FILE);
     if (Array.isArray(parsed)) {
       setJson("categories", parsed);
-      diskMtimes.set(CATEGORIES_FILE, mtime);
+      diskMtimes.set(CATEGORIES_FILE, usedMtime);
       return parsed;
     }
   } catch (e) {
@@ -277,18 +317,18 @@ async function saveCategories(list) {
 }
 
 async function loadCovers() {
-  const mtime = await getFileMtimeMs(COVERS_FILE);
+  const fbMtime = await getFileMtimeMs(getFallbackDataPath(COVERS_FILE));
+  const mtime = fbMtime || (await getFileMtimeMs(COVERS_FILE));
   const saved = getJson("site-covers");
   if (saved && typeof saved === "object" && (!mtime || diskMtimes.get(COVERS_FILE) === mtime)) {
     return { ...DEFAULT_COVERS, ...saved };
   }
   try {
-    const raw = await fs.readFile(COVERS_FILE, "utf8");
-    const parsed = JSON.parse(raw);
+    const { data: parsed, mtime: usedMtime } = await readJsonPreferringFallback(COVERS_FILE);
     if (parsed && typeof parsed === "object") {
       const merged = { ...DEFAULT_COVERS, ...parsed };
       setJson("site-covers", merged);
-      diskMtimes.set(COVERS_FILE, mtime);
+      diskMtimes.set(COVERS_FILE, usedMtime);
       return merged;
     }
   } catch (e) {
@@ -306,17 +346,17 @@ async function saveCovers(obj) {
 }
 
 async function loadOrders() {
-  const mtime = await getFileMtimeMs(ORDERS_FILE);
+  const fbMtime = await getFileMtimeMs(getFallbackDataPath(ORDERS_FILE));
+  const mtime = fbMtime || (await getFileMtimeMs(ORDERS_FILE));
   const saved = getJson("orders");
   if (Array.isArray(saved) && (!mtime || diskMtimes.get(ORDERS_FILE) === mtime)) {
     return saved;
   }
   try {
-    const raw = await fs.readFile(ORDERS_FILE, "utf8");
-    const parsed = JSON.parse(raw);
+    const { data: parsed, mtime: usedMtime } = await readJsonPreferringFallback(ORDERS_FILE);
     if (Array.isArray(parsed)) {
       setJson("orders", parsed);
-      diskMtimes.set(ORDERS_FILE, mtime);
+      diskMtimes.set(ORDERS_FILE, usedMtime);
       return parsed;
     }
   } catch {}

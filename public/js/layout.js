@@ -543,6 +543,7 @@
                 </div>
             </div>
             <div class="order-modal-footer">
+                <div id="order-form-error" class="order-modal-error hidden" role="alert"></div>
                 <div class="order-modal-total-row">
                     <span class="order-modal-total-label">Total</span>
                     <span id="modal-total" class="order-modal-total-val"></span>
