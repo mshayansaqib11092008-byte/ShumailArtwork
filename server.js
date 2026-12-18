@@ -45,11 +45,22 @@ const READ_ONLY_FS_CODES = new Set(["EROFS", "EACCES", "EPERM"]);
 function getRedisConfig() {
   const url = String(process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || "").trim().replace(/\/+$/, "");
   const token = String(process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || "").trim();
-  return url && token ? { url, token } : null;
+  if (!/^https:\/\/[a-z0-9.-]+/i.test(url) || !token) return null;
+  return { url, token };
 }
 
 function getBlobToken() {
-  return String(process.env.BLOB_READ_WRITE_TOKEN || "").trim();
+  const tok = String(process.env.BLOB_READ_WRITE_TOKEN || "").trim();
+  if (!tok || /\s/.test(tok)) return "";
+  return tok;
+}
+
+function safeDiagMessage(err) {
+  const raw = String(err?.message || "Unknown storage error")
+    .replace(/vercel_blob_[a-zA-Z0-9_-]+/g, "[redacted]")
+    .replace(/Bearer\s+[^\s]+/gi, "Bearer [redacted]")
+    .trim();
+  return raw.slice(0, 220);
 }
 
 async function redisCommand(cmdArray) {
@@ -68,6 +79,41 @@ async function redisCommand(cmdArray) {
   return data?.result ?? null;
 }
 
+async function fetchBlobUrl(url, blobToken) {
+  const sep = url.includes("?") ? "&" : "?";
+  let res = await fetch(`${url}${sep}_cb=${Date.now()}`, { cache: "no-store" });
+  if ((res.status === 401 || res.status === 403) && blobToken) {
+    res = await fetch(`${url}${sep}_cb=${Date.now()}`, {
+      cache: "no-store",
+      headers: { Authorization: `Bearer ${blobToken}` },
+    });
+  }
+  return res;
+}
+
+async function blobPutSmart(pathname, body, contentType, cacheControlMaxAge, blobToken) {
+  const baseOpts = {
+    addRandomSuffix: false,
+    allowOverwrite: true,
+    contentType,
+    token: blobToken,
+  };
+  if (typeof cacheControlMaxAge === "number" && cacheControlMaxAge >= 60) {
+    baseOpts.cacheControlMaxAge = cacheControlMaxAge;
+  }
+  try {
+    const res = await blobPut(pathname, body, { ...baseOpts, access: "public" });
+    return { ...res, access: "public" };
+  } catch (err) {
+    const msg = String(err?.message || "");
+    if (/private/i.test(msg)) {
+      const res = await blobPut(pathname, body, { ...baseOpts, access: "private" });
+      return { ...res, access: "private" };
+    }
+    throw err;
+  }
+}
+
 async function cloudReadJson(key) {
   if (getRedisConfig()) {
     try {
@@ -84,7 +130,7 @@ async function cloudReadJson(key) {
       const listed = await blobList({ prefix: pathname, limit: 5, token: blobToken });
       const exact = (listed.blobs || []).find((b) => b.pathname === pathname) || listed.blobs?.[0];
       if (exact?.url) {
-        const res = await fetch(`${exact.url}?_cb=${Date.now()}`, { cache: "no-store" });
+        const res = await fetchBlobUrl(exact.url, blobToken);
         if (res.ok) return await res.json();
       }
     } catch (e) {
@@ -103,14 +149,13 @@ async function cloudWriteJson(key, val) {
   }
   const blobToken = getBlobToken();
   if (blobToken) {
-    await blobPut(`shizz-data/${key}`, serialized, {
-      access: "public",
-      addRandomSuffix: false,
-      allowOverwrite: true,
-      contentType: "application/json; charset=utf-8",
-      cacheControlMaxAge: 0,
-      token: blobToken,
-    });
+    await blobPutSmart(
+      `shizz-data/${key}`,
+      serialized,
+      "application/json; charset=utf-8",
+      60,
+      blobToken
+    );
     persisted = true;
   }
   return persisted;
@@ -718,13 +763,16 @@ async function persistMediaFile(originalName, source, { isFilePath = false } = {
       const blobToken = getBlobToken();
       if (blobToken) {
         try {
-          const uploaded = await blobPut(`shizz-media/${key}`, buf, {
-            access: "public",
-            addRandomSuffix: false,
-            contentType: ALLOWED_EXT[finalExt] || "application/octet-stream",
-            cacheControlMaxAge: 31536000,
-            token: blobToken,
-          });
+          const uploaded = await blobPutSmart(
+            `shizz-media/${key}`,
+            buf,
+            ALLOWED_EXT[finalExt] || "application/octet-stream",
+            31536000,
+            blobToken
+          );
+          if (uploaded?.access === "private") {
+            return "/media/" + key;
+          }
           if (uploaded?.url) return uploaded.url;
         } catch (blobErr) {
           console.warn("Vercel Blob media upload failed:", blobErr.message);
@@ -928,7 +976,7 @@ app.post("/api/products", async (req, res) => {
     return noStore(res.status(201)).json(p);
   } catch (e) {
     console.error("Failed to create product:", e);
-    return noStore(res.status(500)).json({ error: "Failed to persist product changes." });
+    return noStore(res.status(500)).json({ error: `Failed to persist product changes (${safeDiagMessage(e)}).` });
   }
 });
 
@@ -946,7 +994,7 @@ app.put("/api/products/:id", async (req, res) => {
     return noStore(res).json(p);
   } catch (e) {
     console.error("Failed to update product:", e);
-    return noStore(res.status(500)).json({ error: "Failed to persist product changes." });
+    return noStore(res.status(500)).json({ error: `Failed to persist product changes (${safeDiagMessage(e)}).` });
   }
 });
 
@@ -958,7 +1006,7 @@ app.delete("/api/products/:id", async (req, res) => {
     return noStore(res).json({ ok: true });
   } catch (e) {
     console.error("Failed to delete product:", e);
-    return noStore(res.status(500)).json({ error: "Failed to persist product deletion." });
+    return noStore(res.status(500)).json({ error: `Failed to persist product deletion (${safeDiagMessage(e)}).` });
   }
 });
 
@@ -1305,6 +1353,22 @@ app.get("/media/:key", async (req, res) => {
             data: Buffer.from(parsed.b64, "base64"),
             contentType: parsed.contentType || ALLOWED_EXT[ext],
           };
+          blobStore.set("media/" + key, entry);
+        }
+      }
+    } catch {}
+  }
+  if (!entry && getBlobToken()) {
+    try {
+      const blobToken = getBlobToken();
+      const pathname = `shizz-media/${key}`;
+      const listed = await blobList({ prefix: pathname, limit: 5, token: blobToken });
+      const exact = (listed.blobs || []).find((b) => b.pathname === pathname) || listed.blobs?.[0];
+      if (exact?.url) {
+        const r = await fetchBlobUrl(exact.url, blobToken);
+        if (r.ok) {
+          const data = Buffer.from(await r.arrayBuffer());
+          entry = { data, contentType: ALLOWED_EXT[ext] };
           blobStore.set("media/" + key, entry);
         }
       }
